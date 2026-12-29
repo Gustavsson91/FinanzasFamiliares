@@ -21,12 +21,12 @@
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             cream: {
-              50: '#FAF8F5',
-              100: '#F4F0E8',
-              200: '#E8E1D5',
-              300: '#D6CCB9',
-              800: '#3D372E',
-              900: '#26221C',
+              50: '#EDE7F6',
+              100: '#E2D8F2',
+              200: '#D1C2E8',
+              300: '#B8A3D9',
+              800: '#4A3A63',
+              900: '#2B1F3E',
             }
           }
         }
@@ -537,20 +537,58 @@
           gus_mc: '',
           gus_meli: ''
         },
-        cardPurchases: [] // { id, desc, cardId, installmentAmount, totalInstallments, startMonth, startYear }
+        cardPurchases: [], // { id, desc, cardId, installmentAmount, totalInstallments, startMonth, startYear }
+        monthlyRecords: {} // { "YYYY-MM": { own: { [id]: { status, paid, amount, dueDate } } } }
+      };
+    }
+    function getMonthKey(year = state.activeYear, month = state.activeMonth) {
+      return `${year}-${String(month + 1).padStart(2, '0')}`;
+    }
+
+    function getOwnRecord(item, monthKey = getMonthKey()) {
+      const rec = state.monthlyRecords && state.monthlyRecords[monthKey] && state.monthlyRecords[monthKey].own && state.monthlyRecords[monthKey].own[item.id];
+      if (rec) {
+        return {
+          status: rec.status || (rec.paid ? 'Pagado' : 'Pendiente'),
+          paid: rec.status === 'Pagado' || !!rec.paid,
+          amount: rec.amount !== undefined ? Number(rec.amount) || 0 : 0,
+          dueDate: rec.dueDate || ''
+        };
+      }
+      return {
+        status: 'Pendiente',
+        paid: false,
+        amount: 0,
+        dueDate: ''
       };
     }
 
-    let state = loadState();
-    let currentTab = 'mes';
-    let ownFilter = 'Todos';
-    let ebbeFilter = 'Todos';
-    let ownSearch = '';
-    let ownSort = 'dueAsc';
-    let ebbeSort = 'dueAsc';
-    let cardHolderFilter = 'Todas';
-    let cardSpecificFilter = 'Todas';
-    let revealedCreds = {};
+    function setOwnRecord(item, patch, monthKey = getMonthKey()) {
+      if (!state.monthlyRecords) state.monthlyRecords = {};
+      if (!state.monthlyRecords[monthKey]) state.monthlyRecords[monthKey] = { own: {} };
+      if (!state.monthlyRecords[monthKey].own) state.monthlyRecords[monthKey].own = {};
+      const current = getOwnRecord(item, monthKey);
+      const next = { ...current, ...patch };
+      if (patch.status !== undefined) next.paid = patch.status === 'Pagado';
+      if (patch.paid !== undefined && patch.status === undefined) next.status = patch.paid ? 'Pagado' : 'Pendiente';
+      state.monthlyRecords[monthKey].own[item.id] = next;
+
+      // Si es Bimestral y se marca Pagado, también se marca Pagado en el mes siguiente
+      if (item.frequency === 'Bimestral' && next.paid) {
+        const [y, m] = monthKey.split('-').map(Number);
+        const nextDate = new Date(y, m, 1); // m ya está en 1..12, así que Date(y, m, 1) es el mes siguiente
+        const nextKey = getMonthKey(nextDate.getFullYear(), nextDate.getMonth());
+        if (!state.monthlyRecords[nextKey]) state.monthlyRecords[nextKey] = { own: {} };
+        if (!state.monthlyRecords[nextKey].own) state.monthlyRecords[nextKey].own = {};
+        const nextCurrent = getOwnRecord(item, nextKey);
+        state.monthlyRecords[nextKey].own[item.id] = {
+          ...nextCurrent,
+          status: 'Pagado',
+          paid: true,
+          dueDate: next.dueDate || nextCurrent.dueDate
+        };
+      }
+    }
 
     function loadState() {
       try {
@@ -576,6 +614,24 @@
         if (Array.isArray(merged.ownItems)) {
           merged.ownItems.forEach(i => {
             if (!i.status) i.status = i.paid ? 'Pagado' : 'Pendiente';
+          });
+        }
+        if (!merged.monthlyRecords || typeof merged.monthlyRecords !== 'object') {
+          merged.monthlyRecords = {};
+        }
+        // Si es la primera vez con monthlyRecords, migrar los datos cargados del mes activo
+        const activeKey = `${merged.activeYear}-${String(merged.activeMonth + 1).padStart(2, '0')}`;
+        if (!merged.monthlyRecords[activeKey] && Array.isArray(merged.ownItems)) {
+          merged.monthlyRecords[activeKey] = { own: {} };
+          merged.ownItems.forEach(i => {
+            if (i.amount || i.dueDate || i.paid || (i.status && i.status !== 'Pendiente')) {
+              merged.monthlyRecords[activeKey].own[i.id] = {
+                status: i.status || (i.paid ? 'Pagado' : 'Pendiente'),
+                paid: i.status === 'Pagado' || !!i.paid,
+                amount: Number(i.amount) || 0,
+                dueDate: i.dueDate || ''
+              };
+            }
           });
         }
         return merged;
@@ -799,7 +855,10 @@
       }
 
       // KPIs
-      const items = state.ownItems || [];
+      const items = (state.ownItems || []).map(item => {
+        const rec = getOwnRecord(item);
+        return { ...item, ...rec };
+      });
       const totalGastos = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
       const totalPagado = items.filter(i => i.status === 'Pagado' || i.paid).reduce((a, b) => a + (Number(b.amount) || 0), 0);
       const totalPendiente = totalGastos - totalPagado;
@@ -917,8 +976,31 @@
         chk.addEventListener('change', () => {
           const it = state.ownItems.find(x => x.id === chk.dataset.ownCheck);
           if (!it) return;
-          it.paid = chk.checked;
-          it.status = chk.checked ? 'Pagado' : 'Pendiente';
+          setOwnRecord(it, { paid: chk.checked, status: chk.checked ? 'Pagado' : 'Pendiente' });
+          saveState();
+          renderMesTab();
+          if (chk.checked && it.frequency === 'Bimestral') {
+            showToast('Pagado también en el mes siguiente (bimestral)');
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-own-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const it = state.ownItems.find(x => x.id === sel.dataset.ownStatus);
+          if (!it) return;
+          setOwnRecord(it, { status: sel.value, paid: sel.value === 'Pagado' });
+          saveState();
+          renderMesTab();
+          if (sel.value === 'Pagado' && it.frequency === 'Bimestral') {
+            showToast('Pagado también en el mes siguiente (bimestral)');
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-own-amount]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const it = state.ownItems.find(x => x.id === inp.dataset.ownAmount);
+          if (!it) return;
+          setOwnRecord(it, { amount: Number(inp.value) || 0 });
           saveState();
           renderMesTab();
         });
@@ -953,7 +1035,8 @@
     function openOwnItemModal(editId = null) {
       const existing = editId ? state.ownItems.find(i => i.id === editId) : null;
       const categories = state.categories || DEFAULT_CATEGORIES;
-      const item = existing || {
+      const rec = existing ? getOwnRecord(existing) : { amount: 0, dueDate: '', paid: false, status: 'Pendiente' };
+      const item = existing ? { ...existing, amount: rec.amount, dueDate: rec.dueDate } : {
         name: '', category: categories[0] || 'General', account: '', frequency: 'Mensual',
         amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: ''
       };
@@ -1039,9 +1122,35 @@
             autoDebit: form.autoDebit.checked
           };
           if (existing) {
-            Object.assign(existing, data);
+            Object.assign(existing, {
+              name: data.name,
+              category: data.category,
+              frequency: data.frequency,
+              account: data.account,
+              url: data.url,
+              credUser: data.credUser,
+              credNote: data.credNote,
+              autoDebit: data.autoDebit
+            });
+            setOwnRecord(existing, { amount: data.amount, dueDate: data.dueDate });
           } else {
-            state.ownItems.push({ id: uid('o'), paid: false, ...data });
+            const newItem = {
+              id: uid('o'),
+              paid: false,
+              status: 'Pendiente',
+              name: data.name,
+              category: data.category,
+              frequency: data.frequency,
+              account: data.account,
+              url: data.url,
+              credUser: data.credUser,
+              credNote: data.credNote,
+              autoDebit: data.autoDebit,
+              amount: 0,
+              dueDate: ''
+            };
+            state.ownItems.push(newItem);
+            setOwnRecord(newItem, { amount: data.amount, dueDate: data.dueDate, status: 'Pendiente', paid: false });
           }
           saveState();
           closeModal();
@@ -1602,6 +1711,17 @@
     }
 
     /* ==================== INIT EVENTS ==================== */
+    let state = loadState();
+    let currentTab = 'mes';
+    let ownFilter = 'Todos';
+    let ownSearch = '';
+    let ownSort = 'dueAsc';
+    let cardHolderFilter = 'Todas';
+    let cardSpecificFilter = 'Todas';
+    let ebbeFilter = 'Todos';
+    let ebbeSort = 'dueAsc';
+    const revealedCreds = {};
+
     function init() {
       applyTheme();
 
@@ -1676,7 +1796,9 @@
             state.incomes.remanenteGus = 0;
             state.incomes.remanenteSole = 0;
             state.incomes.extras = [];
-            state.ownItems.forEach(i => { i.paid = false; i.status = 'Pendiente'; });
+            const activeKey = getMonthKey();
+            if (!state.monthlyRecords) state.monthlyRecords = {};
+            state.monthlyRecords[activeKey] = { own: {} };
             saveState();
             closeModal();
             renderMesTab();
