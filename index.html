@@ -71,7 +71,10 @@
         </div>
         <div class="leading-tight">
           <h1 class="font-bold text-sm sm:text-base tracking-tight">Finanzas Gus &amp; Sole</h1>
-          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Economía familiar</p>
+          <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+            <i class="fa-regular fa-calendar text-[10px]"></i>
+            <span id="headerActiveMonth">Diciembre 2026</span>
+          </p>
         </div>
       </div>
 
@@ -210,7 +213,7 @@
             <i class="fa-solid fa-plus"></i> Agregar
           </button>
         </div>
-        <div id="ownFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="ownFilterChips" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
       </div>
 
       <!-- Own Expenses List -->
@@ -235,7 +238,7 @@
           <button data-holder="Sole" class="holder-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Sole</button>
           <button data-holder="Gustavo" class="holder-btn px-3 py-1.5 rounded-lg text-xs font-semibold">Gustavo</button>
         </div>
-        <div id="cardSpecificFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div id="cardSpecificFilters" class="flex flex-wrap items-center gap-1.5"></div>
       </div>
 
       <div id="cardsBadgesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
@@ -278,7 +281,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div id="ebbeFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <div id="ebbeFilterChips" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
         <select id="ebbeSortSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold">
           <option value="dueAsc">Vencimiento: más próximo</option>
           <option value="dueDesc">Vencimiento: más lejano</option>
@@ -547,24 +550,17 @@
 
     function getOwnRecord(item, monthKey = getMonthKey()) {
       const rec = state.monthlyRecords && state.monthlyRecords[monthKey] && state.monthlyRecords[monthKey].own && state.monthlyRecords[monthKey].own[item.id];
-      if (rec) {
-        return {
-          status: rec.status || (rec.paid ? 'Pagado' : 'Pendiente'),
-          paid: rec.status === 'Pagado' || !!rec.paid,
-          amount: rec.amount !== undefined ? Number(rec.amount) || 0 : 0,
-          dueDate: rec.dueDate || ''
-        };
-      }
-      // Si es mensual y no tiene fecha cargada en este mes, proyectar el mismo día desde el mes anterior más reciente
+      // Si es mensual y no tiene fecha/monto cargados en este mes, proyectar desde el mes anterior más reciente
       let estimatedDueDate = '';
+      let estimatedAmount = 0;
       if (item.frequency === 'Mensual' && state.monthlyRecords) {
         const [curY, curM] = monthKey.split('-').map(Number);
-        const prevKeys = Object.keys(state.monthlyRecords)
+        const prevDateKeys = Object.keys(state.monthlyRecords)
           .filter(k => k < monthKey && state.monthlyRecords[k]?.own?.[item.id]?.dueDate)
           .sort()
           .reverse();
-        if (prevKeys.length > 0) {
-          const prevDue = state.monthlyRecords[prevKeys[0]].own[item.id].dueDate;
+        if (prevDateKeys.length > 0) {
+          const prevDue = state.monthlyRecords[prevDateKeys[0]].own[item.id].dueDate;
           const parts = prevDue.split('-').map(Number);
           if (parts.length === 3 && parts[2]) {
             const maxDay = new Date(curY, curM, 0).getDate();
@@ -572,11 +568,27 @@
             estimatedDueDate = `${curY}-${String(curM).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           }
         }
+        const prevAmountKeys = Object.keys(state.monthlyRecords)
+          .filter(k => k < monthKey && (Number(state.monthlyRecords[k]?.own?.[item.id]?.amount) || 0) > 0)
+          .sort()
+          .reverse();
+        if (prevAmountKeys.length > 0) {
+          estimatedAmount = Number(state.monthlyRecords[prevAmountKeys[0]].own[item.id].amount) || 0;
+        }
+      }
+      if (rec) {
+        const recAmount = Number(rec.amount) || 0;
+        return {
+          status: rec.status || (rec.paid ? 'Pagado' : 'Pendiente'),
+          paid: rec.status === 'Pagado' || !!rec.paid,
+          amount: recAmount > 0 ? recAmount : estimatedAmount,
+          dueDate: rec.dueDate || estimatedDueDate
+        };
       }
       return {
         status: 'Pendiente',
         paid: false,
-        amount: 0,
+        amount: estimatedAmount,
         dueDate: estimatedDueDate
       };
     }
@@ -846,6 +858,8 @@
       const label = `${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
       const mLabel = document.getElementById('activeMonthLabel');
       if (mLabel) mLabel.textContent = label;
+      const hmLabel = document.getElementById('headerActiveMonth');
+      if (hmLabel) hmLabel.textContent = label;
       if (currentTab === 'mes' && typeof renderMesTab === 'function') renderMesTab();
       if (currentTab === 'tarjetas' && typeof renderTarjetasTab === 'function') renderTarjetasTab();
       if (currentTab === 'ebbe' && typeof renderEbbeTab === 'function') renderEbbeTab();
@@ -1752,9 +1766,7 @@
 
       // Modal close
       document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-      document.getElementById('modalBackdrop').addEventListener('click', e => {
-        if (e.target.id === 'modalBackdrop') closeModal();
-      });
+      // Solo se cierra con la cruz (X), Cancelar o Guardar (no al tocar afuera)
 
       // Month switcher
       document.getElementById('prevMonthBtn').addEventListener('click', () => {
