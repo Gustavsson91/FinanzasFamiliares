@@ -529,6 +529,14 @@
           gus_mc: '',
           gus_meli: ''
         },
+        cardCloseDays: {
+          sole_visa: '',
+          sole_mc: '',
+          sole_meli: '',
+          gus_visa: '',
+          gus_mc: '',
+          gus_meli: ''
+        },
         cardPurchases: [] // { id, desc, cardId, installmentAmount, totalInstallments, startMonth, startYear }
       };
     }
@@ -555,6 +563,9 @@
         }
         if (!merged.cardDueDays || typeof merged.cardDueDays !== 'object') {
           merged.cardDueDays = { sole_visa: '', sole_mc: '', sole_meli: '', gus_visa: '', gus_mc: '', gus_meli: '' };
+        }
+        if (!merged.cardCloseDays || typeof merged.cardCloseDays !== 'object') {
+          merged.cardCloseDays = { sole_visa: '', sole_mc: '', sole_meli: '', gus_visa: '', gus_mc: '', gus_meli: '' };
         }
         // Migración suave si existía el campo único anterior "remanente"
         if (merged.incomes) {
@@ -740,6 +751,203 @@
       if (currentTab === 'tarjetas' && typeof renderTarjetasTab === 'function') renderTarjetasTab();
       if (currentTab === 'ebbe' && typeof renderEbbeTab === 'function') renderEbbeTab();
       if (currentTab === 'config' && typeof renderConfigTab === 'function') renderConfigTab();
+    }
+
+    function copyText(text, label = 'Copiado') {
+      if (!text) return;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label);
+      } catch (e) {
+        showToast('No se pudo copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* ==================== TAB 1: MES ACTUAL ==================== */
+    function renderMesTab() {
+      const inc = state.incomes || { sueldoGus: 0, sueldoSole: 0, remanenteGus: 0, remanenteSole: 0, extras: [] };
+      const extrasSum = (inc.extras || []).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const totalDisponible = (Number(inc.sueldoGus) || 0) + (Number(inc.sueldoSole) || 0) + (Number(inc.remanenteGus) || 0) + (Number(inc.remanenteSole) || 0) + extrasSum;
+
+      // Sync income inputs
+      const sg = document.getElementById('inputSueldoGus');
+      const ss = document.getElementById('inputSueldoSole');
+      const rg = document.getElementById('inputRemanenteGus');
+      const rs = document.getElementById('inputRemanenteSole');
+      if (sg && document.activeElement !== sg) sg.value = inc.sueldoGus || '';
+      if (ss && document.activeElement !== ss) ss.value = inc.sueldoSole || '';
+      if (rg && document.activeElement !== rg) rg.value = inc.remanenteGus || '';
+      if (rs && document.activeElement !== rs) rs.value = inc.remanenteSole || '';
+      const ec = document.getElementById('extrasCount');
+      if (ec) ec.textContent = (inc.extras || []).length;
+
+      // Hide/show incomes grid
+      const grid = document.getElementById('incomesInputsGrid');
+      const icon = document.getElementById('toggleIncomesIcon');
+      const txt = document.getElementById('toggleIncomesText');
+      if (grid && icon && txt) {
+        grid.classList.toggle('hidden', !!state.hideIncomes);
+        icon.className = state.hideIncomes ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        txt.textContent = state.hideIncomes ? 'Mostrar ingresos' : 'Ocultar ingresos';
+      }
+
+      // KPIs
+      const items = state.ownItems || [];
+      const totalGastos = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const totalPagado = items.filter(i => i.status === 'Pagado' || i.paid).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+      const totalPendiente = totalGastos - totalPagado;
+      const remanenteHoy = totalDisponible - totalPagado;
+      const saldoProyectado = totalDisponible - totalGastos;
+
+      document.getElementById('kpiDisponible').textContent = fmtMoney(totalDisponible);
+      document.getElementById('kpiTotalGastos').textContent = fmtMoney(totalGastos);
+      document.getElementById('kpiPagado').textContent = fmtMoney(totalPagado);
+      document.getElementById('kpiPendiente').textContent = fmtMoney(totalPendiente);
+      document.getElementById('kpiRemanenteHoy').textContent = fmtMoney(remanenteHoy);
+      const spEl = document.getElementById('kpiSaldoProyectado');
+      spEl.textContent = fmtMoney(saldoProyectado);
+      spEl.className = `text-base sm:text-lg font-extrabold mt-1 ${saldoProyectado < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
+
+      // Filter chips
+      const categories = state.categories || DEFAULT_CATEGORIES;
+      const filters = ['Todos', 'No pagados', 'Pagado', ...categories];
+      document.getElementById('ownFilterChips').innerHTML = filters.map(f => {
+        const active = ownFilter === f;
+        return `<button data-own-filter="${f}" class="own-filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+          active
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-white dark:bg-slate-900 text-cream-800 dark:text-slate-300 border-cream-200 dark:border-slate-800 hover:border-emerald-400'
+        }">${f}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.own-filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ownFilter = btn.dataset.ownFilter;
+          renderMesTab();
+        });
+      });
+
+      // Filter & sort list
+      const q = (ownSearch || '').toLowerCase().trim();
+      const filtered = items.filter(item => {
+        const isPaid = item.status === 'Pagado' || item.paid;
+        if (ownFilter === 'No pagados' && isPaid) return false;
+        if (ownFilter === 'Pagado' && !isPaid) return false;
+        if (ownFilter !== 'Todos' && ownFilter !== 'No pagados' && ownFilter !== 'Pagado' && item.category !== ownFilter) return false;
+        if (q) {
+          const hay = `${item.name} ${item.account || ''} ${item.category || ''} ${item.credNote || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      const sorted = sortItems(filtered, ownSort);
+
+      const listEl = document.getElementById('ownExpensesList');
+      if (sorted.length === 0) {
+        listEl.innerHTML = `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-8 text-center text-xs text-slate-400">No hay gastos que coincidan con el filtro.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(item => {
+        const status = item.status || (item.paid ? 'Pagado' : 'Pendiente');
+        const isPaid = status === 'Pagado';
+        return `
+          <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${
+            isPaid
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800/80'
+              : 'bg-white dark:bg-slate-900 border-cream-200 dark:border-slate-800'
+          }">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                <input type="checkbox" data-own-check="${item.id}" ${isPaid ? 'checked' : ''} class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-sm ${isPaid ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60' : ''}">${item.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300">${item.category}</span>
+                    ${item.autoDebit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : ''}
+                    ${getDueUrgencyBadge(item.dueDate, isPaid)}
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
+                    ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
+                    ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.dueDate}</span>` : ''}
+                    <span>${item.frequency || 'Mensual'}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="w-24 sm:w-28 shrink-0">
+                <div class="relative">
+                  <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
+                  <input type="number" inputmode="decimal" data-own-amount="${item.id}" value="${item.amount || ''}" placeholder="0" class="w-full pl-5 pr-2 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-cream-100 dark:border-slate-800/70">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${item.account && item.account !== 'X' ? `
+                  <button type="button" data-own-copy="${item.account}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 hover:bg-cream-200 dark:hover:bg-slate-700 text-[11px] font-semibold flex items-center gap-1">
+                    <i class="fa-regular fa-copy"></i> Copiar
+                  </button>` : ''}
+                ${item.url ? `
+                  <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ir a pagar
+                  </a>` : ''}
+                <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
+                  <i class="fa-solid fa-pen text-[10px]"></i>
+                </button>
+              </div>
+              <select data-own-status="${item.id}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(status)}">
+                <option value="Pendiente" ${status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                <option value="Avisado" ${status === 'Avisado' ? 'selected' : ''}>Avisado</option>
+                <option value="Pagado" ${status === 'Pagado' ? 'selected' : ''}>Pagado</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-own-check]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const it = state.ownItems.find(x => x.id === chk.dataset.ownCheck);
+          if (!it) return;
+          it.paid = chk.checked;
+          it.status = chk.checked ? 'Pagado' : 'Pendiente';
+          saveState();
+          renderMesTab();
+        });
+      });
+      listEl.querySelectorAll('[data-own-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const it = state.ownItems.find(x => x.id === sel.dataset.ownStatus);
+          if (!it) return;
+          it.status = sel.value;
+          it.paid = sel.value === 'Pagado';
+          saveState();
+          renderMesTab();
+        });
+      });
+      listEl.querySelectorAll('[data-own-amount]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const it = state.ownItems.find(x => x.id === inp.dataset.ownAmount);
+          if (!it) return;
+          it.amount = Number(inp.value) || 0;
+          saveState();
+          renderMesTab();
+        });
+      });
+      listEl.querySelectorAll('[data-own-copy]').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.dataset.ownCopy, 'Padrón / dato copiado'));
+      });
+      listEl.querySelectorAll('[data-own-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openOwnItemModal(btn.dataset.ownEdit));
+      });
     }
 
     function openOwnItemModal(editId = null) {
@@ -944,6 +1152,7 @@
             return (diff >= 0 && diff < p.totalInstallments) ? acc + (Number(p.installmentAmount) || 0) : acc;
           }, 0);
         const dueDay = (state.cardDueDays && state.cardDueDays[c.id]) || '';
+        const closeDay = (state.cardCloseDays && state.cardCloseDays[c.id]) || '';
         return `
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3 flex flex-col justify-between gap-1.5">
             <div class="flex items-center justify-between gap-1">
@@ -951,8 +1160,11 @@
               <i class="fa-solid fa-bolt text-[9px] text-indigo-500" title="Débito Automático"></i>
             </div>
             <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">${fmtMoney(total)}</div>
-            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition" title="Editar día de vencimiento">
-              <span>${dueDay ? `<i class="fa-regular fa-calendar mr-1"></i>Vence día ${dueDay}` : '<i class="fa-regular fa-calendar-plus mr-1"></i>Cargar venc.'}</span>
+            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition" title="Editar cierre y vencimiento">
+              <span class="flex flex-col leading-tight">
+                <span>${closeDay ? `<i class="fa-regular fa-clock mr-1"></i>Cierra día ${closeDay}` : '<i class="fa-regular fa-clock mr-1"></i>Cargar cierre'}</span>
+                <span>${dueDay ? `<i class="fa-regular fa-calendar mr-1"></i>Vence día ${dueDay}` : '<i class="fa-regular fa-calendar-plus mr-1"></i>Cargar venc.'}</span>
+              </span>
               <i class="fa-solid fa-pen text-[9px] opacity-70"></i>
             </button>
           </div>
@@ -1041,14 +1253,21 @@
     function openCardDueModal(cardId) {
       const card = CARDS.find(c => c.id === cardId);
       if (!card) return;
-      const currentVal = (state.cardDueDays && state.cardDueDays[cardId]) || '';
-      openModal(`Vencimiento: ${card.label}`, `
+      const currentDue = (state.cardDueDays && state.cardDueDays[cardId]) || '';
+      const currentClose = (state.cardCloseDays && state.cardCloseDays[cardId]) || '';
+      openModal(`Fechas: ${card.label}`, `
         <form id="cardDueForm" class="space-y-3 text-xs sm:text-sm">
-          <label class="block">
-            <span class="text-[11px] font-semibold text-slate-400">Día de vencimiento del mes (1 a 31)</span>
-            <input name="dueDay" type="number" min="1" max="31" inputmode="numeric" value="${currentVal}" placeholder="Ej. 10" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-          </label>
-          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Dejalo vacío si querés quitar la fecha.</p>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Día de cierre (1 a 31)</span>
+              <input name="closeDay" type="number" min="1" max="31" inputmode="numeric" value="${currentClose}" placeholder="Ej. 28" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Día de vencimiento (1 a 31)</span>
+              <input name="dueDay" type="number" min="1" max="31" inputmode="numeric" value="${currentDue}" placeholder="Ej. 10" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+          </div>
+          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Dejalos vacíos si querés quitar alguna fecha.</p>
           <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Guardar</button>
@@ -1057,13 +1276,17 @@
       `, () => {
         document.getElementById('cardDueForm').addEventListener('submit', e => {
           e.preventDefault();
-          const val = new FormData(e.target).get('dueDay').trim();
+          const fd = new FormData(e.target);
+          const closeVal = fd.get('closeDay').trim();
+          const dueVal = fd.get('dueDay').trim();
+          if (!state.cardCloseDays) state.cardCloseDays = {};
           if (!state.cardDueDays) state.cardDueDays = {};
-          state.cardDueDays[cardId] = val;
+          state.cardCloseDays[cardId] = closeVal;
+          state.cardDueDays[cardId] = dueVal;
           saveState();
           closeModal();
           renderTarjetasTab();
-          showToast(val ? `Vencimiento guardado (día ${val})` : 'Vencimiento quitado');
+          showToast('Fechas de tarjeta guardadas');
         });
       });
     }
@@ -1217,6 +1440,153 @@
           </div>
         </div>
       `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-ebbe-amount]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const it = state.ebbeItems.find(x => x.id === inp.dataset.ebbeAmount);
+          if (!it) return;
+          it.amount = Number(inp.value) || 0;
+          saveState();
+          renderEbbeTab();
+        });
+      });
+      listEl.querySelectorAll('[data-ebbe-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const it = state.ebbeItems.find(x => x.id === sel.dataset.ebbeStatus);
+          if (!it) return;
+          it.status = sel.value;
+          saveState();
+          renderEbbeTab();
+        });
+      });
+      listEl.querySelectorAll('[data-ebbe-copy]').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.dataset.ebbeCopy, 'Padrón copiado'));
+      });
+      listEl.querySelectorAll('[data-ebbe-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openEbbeItemModal(btn.dataset.ebbeEdit));
+      });
+    }
+
+    function openEbbeItemModal(editId = null) {
+      const existing = editId ? state.ebbeItems.find(i => i.id === editId) : null;
+      const item = existing || { name: '', account: '', amount: 0, dueDate: '', autoDebit: false, status: 'Pendiente', url: '', credNote: '' };
+      openModal(existing ? `Editar EBBE: ${item.name}` : 'Agregar ítem EBBE', `
+        <form id="ebbeForm" class="space-y-3 text-xs sm:text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Nombre *</span>
+              <input name="name" required value="${item.name}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Padrón / Cuenta</span>
+              <input name="account" value="${item.account || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 font-mono" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Monto ($)</span>
+              <input name="amount" type="number" inputmode="decimal" value="${item.amount || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Vencimiento</span>
+              <input name="dueDate" type="date" value="${item.dueDate || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-400">Link de pago (URL)</span>
+            <input name="url" type="url" placeholder="https://..." value="${item.url || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+          </label>
+          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+            <input name="autoDebit" type="checkbox" ${item.autoDebit ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="font-medium">Es débito automático</span>
+          </label>
+          <div class="flex items-center justify-between gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
+            ${existing ? `<button type="button" id="deleteEbbeBtn" class="px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">Eliminar</button>` : '<div></div>'}
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Guardar</button>
+            </div>
+          </div>
+        </form>
+      `, () => {
+        const form = document.getElementById('ebbeForm');
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const data = {
+            name: fd.get('name').trim(),
+            account: fd.get('account').trim(),
+            amount: Number(fd.get('amount')) || 0,
+            dueDate: fd.get('dueDate'),
+            url: fd.get('url').trim(),
+            autoDebit: form.autoDebit.checked
+          };
+          if (existing) {
+            Object.assign(existing, data);
+          } else {
+            state.ebbeItems.push({ id: uid('e'), status: 'Pendiente', credNote: '', ...data });
+          }
+          saveState();
+          closeModal();
+          renderEbbeTab();
+          showToast(existing ? 'Actualizado' : 'Ítem EBBE agregado');
+        });
+        const delBtn = document.getElementById('deleteEbbeBtn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            state.ebbeItems = state.ebbeItems.filter(x => x.id !== existing.id);
+            saveState();
+            closeModal();
+            renderEbbeTab();
+            showToast('Eliminado');
+          });
+        }
+      });
+    }
+
+    /* ==================== TAB 4: CONFIG & LINKS ==================== */
+    function renderConfigTab() {
+      const catBox = document.getElementById('cfgCategoriesList');
+      const cats = state.categories || DEFAULT_CATEGORIES;
+      if (catBox) {
+        catBox.innerHTML = cats.map(c => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cream-100 dark:bg-slate-800 text-xs font-semibold">
+            ${c}
+            <button type="button" data-del-cat="${c}" class="text-rose-500 hover:opacity-75 text-[10px]" title="Eliminar categoría"><i class="fa-solid fa-xmark"></i></button>
+          </span>
+        `).join('');
+        catBox.querySelectorAll('[data-del-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.categories = state.categories.filter(x => x !== btn.dataset.delCat);
+            saveState();
+            renderConfigTab();
+            showToast('Categoría eliminada');
+          });
+        });
+      }
+
+      const box = document.getElementById('cfgLinksList');
+      if (!box) return;
+      const items = state.ownItems || [];
+      box.innerHTML = items.map(item => {
+        const revealed = !!revealedCreds[item.id];
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-cream-200 dark:border-slate-800 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold">${item.name} <span class="font-normal text-slate-400">(${item.category})</span></div>
+              ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-sky-600 dark:text-sky-400 hover:underline truncate block max-w-[260px]">${item.url}</a>` : '<span class="text-slate-400">Sin link</span>'}
+              ${(item.credUser || item.credNote) ? `
+                <div class="mt-0.5 text-[11px] font-mono text-cream-800/80 dark:text-slate-300">
+                  ${revealed ? `${item.credUser || ''} ${item.credNote || ''}` : '••••••••'}
+                </div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${(item.credUser || item.credNote) ? `<button type="button" data-toggle-cred="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 font-semibold">${revealed ? 'Ocultar' : 'Ver clave'}</button>` : ''}
+              <button type="button" data-cfg-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 font-semibold"><i class="fa-solid fa-pen text-[10px]"></i> Editar</button>
+            </div>
+          </div>
+        `;
       }).join('');
 
       box.querySelectorAll('[data-toggle-cred]').forEach(btn => {
