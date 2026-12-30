@@ -198,17 +198,23 @@
         <div id="importantNotesList" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Incomes Section (collapsible with eye button) -->
+      <!-- Incomes Section (collapsible with eye buttons) -->
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-sack-dollar text-emerald-600 dark:text-emerald-400"></i>
             <h3 class="font-bold text-sm">Ingresos y Remanentes</h3>
           </div>
-          <button id="toggleIncomesBtn" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
-            <i id="toggleIncomesIcon" class="fa-solid fa-eye-slash"></i>
-            <span id="toggleIncomesText">Ocultar ingresos</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="toggleBalancesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+              <i id="toggleBalancesIcon" class="fa-solid fa-eye-slash"></i>
+              <span id="toggleBalancesText">Ocultar saldos</span>
+            </button>
+            <button id="toggleIncomesBtn" type="button" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
+              <i id="toggleIncomesIcon" class="fa-solid fa-eye-slash"></i>
+              <span id="toggleIncomesText">Ocultar ingresos</span>
+            </button>
+          </div>
         </div>
 
         <div id="incomesInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -259,24 +265,22 @@
         </div>
       </div>
 
-      <!-- Search, Sort, Add & Filters -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative flex-1 min-w-[180px]">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input id="searchOwnInput" type="search" placeholder="Buscar gasto o padrón..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm" />
-          </div>
-          <select id="ownSortSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold">
-            <option value="dueAsc">Vencimiento: más próximo</option>
-            <option value="dueDesc">Vencimiento: más lejano</option>
-            <option value="amountDesc">Mayor monto</option>
-            <option value="alpha">Alfabético (A-Z)</option>
-          </select>
-          <button id="openAddOwnModalBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-plus"></i> Agregar
-          </button>
+      <!-- Search, Filter Dropdown, Sort & Add -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[160px]">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input id="searchOwnInput" type="search" placeholder="Buscar gasto o padrón..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm" />
         </div>
-        <div id="ownFilterChips" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
+        <select id="ownFilterSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold"></select>
+        <select id="ownSortSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold">
+          <option value="dueAsc">Venc.: más próximo</option>
+          <option value="dueDesc">Venc.: más lejano</option>
+          <option value="amountDesc">Mayor monto</option>
+          <option value="alpha">Alfabético (A-Z)</option>
+        </select>
+        <button id="openAddOwnModalBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-plus"></i> Agregar
+        </button>
       </div>
 
       <!-- Own Expenses List -->
@@ -321,12 +325,12 @@
         <div id="cardProjectionGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
       </div>
 
-      <div class="space-y-2.5">
+      <div class="space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="font-bold text-sm">Consumos en cuotas</h3>
           <span id="activePurchasesCount" class="text-xs text-cream-800/70 dark:text-slate-400">0 consumos</span>
         </div>
-        <div id="cardPurchasesList" class="space-y-2.5"></div>
+        <div id="cardPurchasesList" class="space-y-1.5"></div>
       </div>
     </section>
 
@@ -353,11 +357,18 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div id="ebbeFilterChips" class="flex flex-wrap items-center gap-1.5 pb-1"></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="ebbeFilterSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold">
+          <option value="Todos">Todos</option>
+          <option value="No pagados">No pagados</option>
+          <option value="Pagado">Pagado</option>
+          <option value="Plata pedida">Plata pedida</option>
+          <option value="Avisado">Avisado</option>
+          <option value="Pendiente">Pendiente</option>
+        </select>
         <select id="ebbeSortSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-semibold">
-          <option value="dueAsc">Vencimiento: más próximo</option>
-          <option value="dueDesc">Vencimiento: más lejano</option>
+          <option value="dueAsc">Venc.: más próximo</option>
+          <option value="dueDesc">Venc.: más lejano</option>
           <option value="amountDesc">Mayor monto</option>
           <option value="alpha">Alfabético (A-Z)</option>
         </select>
@@ -403,7 +414,7 @@
 
       <!-- Gastos por Rubro -->
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 space-y-3">
-        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-layer-group text-emerald-500"></i> Gastos por rubro</h3>
+        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-layer-group text-emerald-500"></i> Gastos por rubro (incluye tarjetas)</h3>
         <div id="statsByCategory" class="space-y-3"></div>
       </div>
 
@@ -601,6 +612,7 @@
         activeMonth: now.getMonth(),
         activeYear: now.getFullYear(),
         hideIncomes: false,
+        hideBalances: false,
         categories: [...DEFAULT_CATEGORIES],
         incomes: {
           sueldoGus: 0,
@@ -743,6 +755,102 @@
         saveState();
       }
       return item;
+    }
+
+    function openNaftaLoadsModal(itemId) {
+      const item = (state.ownItems || []).find(x => x.id === itemId);
+      if (!item) return;
+      const monthKey = getMonthKey();
+      const rec = getOwnRecord(item, monthKey);
+      const loads = Array.isArray(rec.naftaLoads)
+        ? rec.naftaLoads.map(l => ({ amount: l?.amount || '', liters: l?.liters || '', date: l?.date || '' }))
+        : [];
+      while (loads.length < 4) loads.push({ amount: '', liters: '', date: '' });
+
+      const calcTotal = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.amount) || 0), 0);
+      const calcLiters = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.liters) || 0), 0);
+      const fmtLiters = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('es-AR') + ' L';
+
+      const rowsHtml = [0, 1, 2, 3].map(idx => {
+        const amt = loads[idx]?.amount || '';
+        const lit = loads[idx]?.liters || '';
+        const dt = loads[idx]?.date || '';
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-[auto_1fr_92px_auto] items-center gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+            <span class="text-xs font-extrabold text-sky-600 dark:text-sky-400">Carga ${idx + 1}</span>
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
+              <input type="number" inputmode="decimal" data-nafta-amt="${idx}" value="${amt}" placeholder="0" class="w-full pl-6 pr-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-bold text-right" />
+            </div>
+            <div class="relative">
+              <input type="number" step="0.01" inputmode="decimal" data-nafta-lit="${idx}" value="${lit}" placeholder="0" class="w-full pl-2 pr-6 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-bold text-right" />
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">L</span>
+            </div>
+            <input type="date" data-nafta-date="${idx}" value="${dt}" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs" />
+          </div>
+        `;
+      }).join('');
+
+      const bodyHtml = `
+        <form id="naftaLoadsForm" class="space-y-3 text-xs sm:text-sm">
+          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Cargá hasta 4 valores parciales del mes con sus litros. El total se actualiza automáticamente en <strong>${escapeHtml(item.name)}</strong>.</p>
+          ${rowsHtml}
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200 dark:border-slate-800">
+            <span class="text-xs font-semibold text-cream-800/70 dark:text-slate-400">Total del mes:</span>
+            <div class="text-right">
+              <span id="naftaLoadsTotal" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${fmtMoney(calcTotal())}</span>
+              <span id="naftaLoadsLiters" class="ml-2 text-xs font-bold text-sky-600 dark:text-sky-400">${fmtLiters(calcLiters())}</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Guardar cargas</button>
+          </div>
+        </form>
+      `;
+
+      openModal('Cargas de NAFTA — ' + MONTH_NAMES[state.activeMonth], bodyHtml, () => {
+        const updateTotal = () => {
+          const el = document.getElementById('naftaLoadsTotal');
+          if (el) el.textContent = fmtMoney(calcTotal());
+          const litEl = document.getElementById('naftaLoadsLiters');
+          if (litEl) litEl.textContent = fmtLiters(calcLiters());
+        };
+        document.querySelectorAll('[data-nafta-amt]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.naftaAmt);
+            loads[idx] = { ...loads[idx], amount: Number(inp.value) || 0 };
+            updateTotal();
+          });
+        });
+        document.querySelectorAll('[data-nafta-lit]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.naftaLit);
+            loads[idx] = { ...loads[idx], liters: Number(inp.value) || 0 };
+            updateTotal();
+          });
+        });
+        document.querySelectorAll('[data-nafta-date]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const idx = Number(inp.dataset.naftaDate);
+            loads[idx] = { ...loads[idx], date: inp.value || '' };
+          });
+        });
+        document.getElementById('naftaLoadsForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const cleaned = loads.slice(0, 4).map(l => ({
+            amount: Number(l?.amount) || 0,
+            liters: Number(l?.liters) || 0,
+            date: l?.date || ''
+          }));
+          const sum = cleaned.reduce((s, l) => s + l.amount, 0);
+          setOwnRecord(item, { naftaLoads: cleaned, amount: sum }, monthKey);
+          saveState();
+          closeModal();
+          renderMesTab();
+          showToast('Cargas de NAFTA guardadas');
+        });
+      });
     }
 
     function openSuperLoadsModal(itemId) {
@@ -1499,6 +1607,13 @@
         txt.textContent = state.hideIncomes ? 'Mostrar ingresos' : 'Ocultar ingresos';
       }
 
+      const balIcon = document.getElementById('toggleBalancesIcon');
+      const balTxt = document.getElementById('toggleBalancesText');
+      if (balIcon && balTxt) {
+        balIcon.className = state.hideBalances ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
+        balTxt.textContent = state.hideBalances ? 'Mostrar saldos' : 'Ocultar saldos';
+      }
+
       const curY = state.activeYear;
       const curM = state.activeMonth;
       const mKey = getMonthKey(curY, curM);
@@ -1542,13 +1657,14 @@
       const remanenteHoy = totalDisponible - totalPagado;
       const saldoProyectado = totalDisponible - totalGastos;
 
-      document.getElementById('kpiDisponible').textContent = fmtMoney(totalDisponible);
-      document.getElementById('kpiTotalGastos').textContent = fmtMoney(totalGastos);
-      document.getElementById('kpiPagado').textContent = fmtMoney(totalPagado);
-      document.getElementById('kpiPendiente').textContent = fmtMoney(totalPendiente);
-      document.getElementById('kpiRemanenteHoy').textContent = fmtMoney(remanenteHoy);
+      const mask = (v) => (state.hideBalances ? '••••••' : fmtMoney(v));
+      document.getElementById('kpiDisponible').textContent = mask(totalDisponible);
+      document.getElementById('kpiTotalGastos').textContent = mask(totalGastos);
+      document.getElementById('kpiPagado').textContent = mask(totalPagado);
+      document.getElementById('kpiPendiente').textContent = mask(totalPendiente);
+      document.getElementById('kpiRemanenteHoy').textContent = mask(remanenteHoy);
       const spEl = document.getElementById('kpiSaldoProyectado');
-      spEl.textContent = fmtMoney(saldoProyectado);
+      spEl.textContent = mask(saldoProyectado);
       spEl.className = `text-base sm:text-lg font-extrabold mt-1 ${saldoProyectado < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
 
       const upcomingBanner = document.getElementById('upcomingDueBanner');
@@ -1601,21 +1717,11 @@
 
       const categories = state.categories || DEFAULT_CATEGORIES;
       const filters = ['Todos', 'No pagados', 'Pagado', ...categories];
-      document.getElementById('ownFilterChips').innerHTML = filters.map(f => {
-        const active = ownFilter === f;
-        return `<button data-own-filter="${f}" class="own-filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-          active
-            ? 'bg-emerald-600 text-white border-emerald-600'
-            : 'bg-white dark:bg-slate-900 text-cream-800 dark:text-slate-300 border-cream-200 dark:border-slate-800 hover:border-emerald-400'
-        }">${f}</button>`;
-      }).join('');
-
-      document.querySelectorAll('.own-filter-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          ownFilter = btn.dataset.ownFilter;
-          renderMesTab();
-        });
-      });
+      const filterSelectEl = document.getElementById('ownFilterSelect');
+      if (filterSelectEl) {
+        if (!filters.includes(ownFilter)) ownFilter = 'Todos';
+        filterSelectEl.innerHTML = filters.map(f => `<option value="${escapeHtml(f)}" ${ownFilter === f ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('');
+      }
 
       const q = (ownSearch || '').toLowerCase().trim();
       const filtered = items.filter(item => {
@@ -2128,41 +2234,43 @@
         const isActiveThisMonth = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
         const isPurchasePaid = isActiveThisMonth && isCardPaid(p.cardId);
         const isRefund = !!p.isRefund || (Number(p.installmentAmount) || 0) < 0;
+        const category = p.category || 'Tarjetas';
         const pct = p.isRecurring
           ? (diff >= 0 ? 100 : 0)
           : Math.max(0, Math.min(100, Math.round((curCuota / p.totalInstallments) * 100)));
         const badgeText = p.isRecurring
-          ? (diff < 0 ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}` : (isRefund ? 'Reintegro mensual' : 'Débito mensual'))
+          ? (diff < 0 ? `Emp. ${MONTH_NAMES[p.startMonth].slice(0,3)} ${String(p.startYear).slice(2)}` : (isRefund ? 'Reint. mensual' : 'Mensual'))
           : (curCuota < 1
-              ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
-              : (curCuota > p.totalInstallments ? 'Finalizado' : (p.totalInstallments === 1 && isRefund ? 'Reintegro único' : `Cuota ${curCuota} de ${p.totalInstallments}`)));
+              ? `Emp. ${MONTH_NAMES[p.startMonth].slice(0,3)} ${String(p.startYear).slice(2)}`
+              : (curCuota > p.totalInstallments ? 'Finalizado' : (p.totalInstallments === 1 && isRefund ? 'Reint. único' : `${curCuota}/${p.totalInstallments}`)));
         return `
-          <div class="rounded-2xl border p-3.5 space-y-2 transition ${
+          <div class="rounded-xl border px-3 py-2 space-y-1.5 transition ${
             isPurchasePaid
               ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-700'
               : (isRefund
                   ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
                   : `bg-white dark:bg-slate-900 ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'}`)
           }">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-bold text-sm ${isPurchasePaid || isRefund ? 'text-emerald-900 dark:text-emerald-200' : ''}">${p.desc}</div>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${card ? card.badge : 'bg-indigo-100 text-indigo-700'}">${card ? card.label : ''}</span>
-                  ${isRefund ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-arrow-rotate-left mr-0.5"></i> Bonificación / Reintegro</span>` : ''}
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800">${badgeText}</span>
-                  ${isPurchasePaid ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check mr-0.5"></i> Pagado</span>` : ''}
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-bold text-xs truncate max-w-[180px] sm:max-w-xs ${isPurchasePaid || isRefund ? 'text-emerald-900 dark:text-emerald-200' : ''}">${p.desc}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${card ? card.badge : 'bg-indigo-100 text-indigo-700'}">${card ? card.label : ''}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300">${category}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-cream-100 dark:bg-slate-800">${badgeText}</span>
+                  ${isRefund ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">Reintegro</span>` : ''}
+                  ${isPurchasePaid ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check"></i></span>` : ''}
                 </div>
               </div>
-              <div class="text-right">
-                <div class="font-extrabold text-sm ${isPurchasePaid || isRefund ? 'text-emerald-600 dark:text-emerald-400' : (card ? card.textCls : 'text-indigo-600 dark:text-indigo-400')}">${isRefund ? '-' : ''}${fmtMoney(Math.abs(Number(p.installmentAmount) || 0))}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
-                <div class="flex items-center justify-end gap-2 mt-0.5">
-                  <button data-edit-purchase="${p.id}" class="text-[11px] font-semibold text-cream-800/80 dark:text-slate-300 hover:underline"><i class="fa-solid fa-pen text-[9px] mr-0.5"></i>Editar</button>
-                  <button data-del-purchase="${p.id}" class="text-[11px] text-rose-500 hover:underline">Eliminar</button>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="font-extrabold text-xs sm:text-sm ${isPurchasePaid || isRefund ? 'text-emerald-600 dark:text-emerald-400' : (card ? card.textCls : 'text-indigo-600 dark:text-indigo-400')}">${isRefund ? '-' : ''}${fmtMoney(Math.abs(Number(p.installmentAmount) || 0))}</div>
+                <div class="flex items-center gap-1">
+                  <button data-edit-purchase="${p.id}" title="Editar" class="w-6 h-6 rounded-lg bg-cream-100 dark:bg-slate-800 text-[10px] text-cream-800 dark:text-slate-300 hover:opacity-80 flex items-center justify-center"><i class="fa-solid fa-pen"></i></button>
+                  <button data-del-purchase="${p.id}" title="Eliminar" class="w-6 h-6 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-[10px] text-rose-500 hover:opacity-80 flex items-center justify-center"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
             </div>
-            <div class="h-1.5 rounded-full bg-cream-100 dark:bg-slate-800 overflow-hidden">
+            <div class="h-1 rounded-full bg-cream-100 dark:bg-slate-800 overflow-hidden">
               <div class="h-full ${isPurchasePaid || isRefund ? 'bg-emerald-500' : (card ? card.bar : 'bg-indigo-500')} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
@@ -2184,11 +2292,20 @@
 
     function openAddCardPurchaseModal(editId = null, defaultRefund = false) {
       const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
+      const categories = state.categories || DEFAULT_CATEGORIES;
       const item = existing || {
-        desc: '', cardId: CARDS[0].id, installmentAmount: '', isRecurring: false,
-        isRefund: defaultRefund, totalInstallments: defaultRefund ? 1 : 3,
-        startMonth: state.activeMonth, startYear: state.activeYear
+        desc: '',
+        cardId: CARDS[0].id,
+        category: categories.includes('Tarjetas') ? 'Tarjetas' : (categories[0] || 'Otros'),
+        installmentAmount: '',
+        isRecurring: false,
+        isRefund: defaultRefund,
+        totalInstallments: defaultRefund ? 1 : 3,
+        startMonth: state.activeMonth,
+        startYear: state.activeYear
       };
+      const itemCat = item.category || (categories.includes('Tarjetas') ? 'Tarjetas' : (categories[0] || 'Otros'));
+      const selectCats = categories.includes(itemCat) ? categories : [itemCat, ...categories];
       const isRefundInitial = !!item.isRefund || (Number(item.installmentAmount) || 0) < 0;
       const displayAmount = item.installmentAmount !== '' ? Math.abs(Number(item.installmentAmount) || 0) : '';
       const modalTitle = existing
@@ -2207,10 +2324,18 @@
               <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">Bonificación / Reintegro</div>
             </label>
           </div>
-          <label class="block">
-            <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
-            <input name="desc" required value="${item.desc}" placeholder="Ej. Zapatillas, Reintegro promo, Saldo a favor..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
+              <input name="desc" required value="${item.desc}" placeholder="Ej. Zapatillas, Super, Promo..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Categoría / Rubro</span>
+              <select name="category" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+                ${selectCats.map(c => `<option value="${c}" ${itemCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </label>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Tarjeta</span>
@@ -2274,6 +2399,7 @@
           const rawAmount = Math.abs(Number(fd.get('installmentAmount')) || 0);
           const data = {
             desc: fd.get('desc').trim(),
+            category: fd.get('category') || 'Tarjetas',
             cardId: fd.get('cardId'),
             installmentAmount: isRefund ? -rawAmount : rawAmount,
             isRefund,
@@ -2336,22 +2462,8 @@
       document.getElementById('ebbeKpiPagado').textContent = fmtMoney(pagado);
       document.getElementById('ebbeKpiPendiente').textContent = fmtMoney(pendiente);
 
-      const ebbeFilters = ['Todos', 'No pagados', 'Pagado', 'Plata pedida', 'Avisado', 'Pendiente'];
-      document.getElementById('ebbeFilterChips').innerHTML = ebbeFilters.map(f => {
-        const active = ebbeFilter === f;
-        return `<button data-ebbe-filter="${f}" class="ebbe-filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-          active
-            ? 'bg-amber-600 text-white border-amber-600'
-            : 'bg-white dark:bg-slate-900 text-cream-800 dark:text-slate-300 border-cream-200 dark:border-slate-800 hover:border-amber-400'
-        }">${f}</button>`;
-      }).join('');
-
-      document.querySelectorAll('.ebbe-filter-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          ebbeFilter = btn.dataset.ebbeFilter;
-          renderEbbeTab();
-        });
-      });
+      const ebbeSel = document.getElementById('ebbeFilterSelect');
+      if (ebbeSel && ebbeSel.value !== ebbeFilter) ebbeSel.value = ebbeFilter;
 
       const listEl = document.getElementById('ebbeItemsList');
       const filteredEbbe = state.ebbeItems.filter(item => {
@@ -2522,7 +2634,7 @@
       });
     }
 
-    /* ==================== TAB 4: CONFIG & LINKS ==================== */
+    /* ==================== TAB 5: CONFIG & LINKS ==================== */
     function renderConfigTab() {
       const catBox = document.getElementById('cfgCategoriesList');
       const cats = state.categories || DEFAULT_CATEGORIES;
@@ -2592,23 +2704,22 @@
           isNafta: isNaftaItem(item)
         };
       });
-      const cardRows = CARDS.map(c => {
-        const total = (state.cardPurchases || [])
-          .filter(p => p.cardId === c.id)
-          .reduce((acc, p) => {
-            const diff = monthDiff(p.startYear, p.startMonth, year, month);
-            const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
-            return active ? acc + (Number(p.installmentAmount) || 0) : acc;
-          }, 0);
-        return {
-          name: c.label,
-          category: 'Tarjetas',
-          amount: total,
-          paid: isCardPaid(c.id, mKey),
-          naftaLoads: [],
-          isNafta: false
-        };
-      });
+      const cardRows = (state.cardPurchases || [])
+        .map(p => {
+          const diff = monthDiff(p.startYear, p.startMonth, year, month);
+          const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
+          if (!active) return null;
+          const card = CARDS.find(c => c.id === p.cardId);
+          return {
+            name: `${p.desc}${card ? ` (${card.label})` : ''}`,
+            category: p.category || 'Tarjetas',
+            amount: Number(p.installmentAmount) || 0,
+            paid: isCardPaid(p.cardId, mKey),
+            naftaLoads: [],
+            isNafta: false
+          };
+        })
+        .filter(Boolean);
       return [...ownRows, ...cardRows];
     }
 
@@ -2626,7 +2737,6 @@
       const compPct = totalDisponible > 0 ? Math.round((totalGastos / totalDisponible) * 100) : 0;
       const pagadoPct = totalGastos > 0 ? Math.round((totalPagado / totalGastos) * 100) : 0;
 
-      // Nafta summary
       const naftaItems = items.filter(i => i.isNafta);
       const naftaAmount = naftaItems.reduce((s, i) => s + i.amount, 0);
       const naftaLiters = naftaItems.reduce((s, i) => s + i.naftaLoads.reduce((ls, l) => ls + (Number(l?.liters) || 0), 0), 0);
@@ -2640,7 +2750,6 @@
       document.getElementById('statNafta').textContent = `${(Math.round(naftaLiters * 100) / 100).toLocaleString('es-AR')} L`;
       document.getElementById('statNaftaAvg').textContent = naftaAvg > 0 ? `${fmtMoney(naftaAmount)} • ${fmtMoney(naftaAvg)}/L` : fmtMoney(naftaAmount);
 
-      // By category
       const catTotals = {};
       items.forEach(i => {
         if (i.amount === 0) return;
@@ -2669,7 +2778,6 @@
         }).join('');
       }
 
-      // Top 5 expenses
       const top5 = [...items].filter(i => i.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 5);
       const topEl = document.getElementById('statsTopExpenses');
       if (top5.length === 0) {
@@ -2689,7 +2797,6 @@
         `).join('');
       }
 
-      // Last 6 months
       let sixHtml = '';
       for (let i = 5; i >= 0; i--) {
         const d = new Date(curY, curM - i, 1);
@@ -2783,11 +2890,42 @@
         const superItem = ensureSuperItem();
         openSuperLoadsModal(superItem.id);
       });
+
+      document.getElementById('toggleIncomesBtn').addEventListener('click', () => {
+        state.hideIncomes = !state.hideIncomes;
+        saveState();
+        renderMesTab();
+      });
+      document.getElementById('toggleBalancesBtn').addEventListener('click', () => {
+        state.hideBalances = !state.hideBalances;
+        saveState();
+        renderMesTab();
+      });
+      ['inputSueldoGus', 'inputSueldoSole', 'inputRemanenteGus', 'inputRemanenteSole'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          const map = {
+            inputSueldoGus: 'sueldoGus',
+            inputSueldoSole: 'sueldoSole',
+            inputRemanenteGus: 'remanenteGus',
+            inputRemanenteSole: 'remanenteSole'
+          };
+          state.incomes[map[id]] = Number(el.value) || 0;
+          saveState();
+          renderMesTab();
+        });
+      });
+
       document.getElementById('addExtraIncomeBtn').addEventListener('click', openExtrasModal);
       document.getElementById('viewExtraIncomeBtn').addEventListener('click', openExtrasModal);
       document.getElementById('addNoteBtn').addEventListener('click', openAddNoteModal);
       document.getElementById('searchOwnInput').addEventListener('input', (e) => {
         ownSearch = e.target.value;
+        renderMesTab();
+      });
+      document.getElementById('ownFilterSelect').addEventListener('change', (e) => {
+        ownFilter = e.target.value;
         renderMesTab();
       });
       document.getElementById('ownSortSelect').addEventListener('change', (e) => {
@@ -2805,6 +2943,10 @@
       });
 
       document.getElementById('openAddEbbeModalBtn').addEventListener('click', () => openEbbeItemModal());
+      document.getElementById('ebbeFilterSelect').addEventListener('change', (e) => {
+        ebbeFilter = e.target.value;
+        renderEbbeTab();
+      });
       document.getElementById('ebbeSortSelect').addEventListener('change', (e) => {
         ebbeSort = e.target.value;
         renderEbbeTab();
