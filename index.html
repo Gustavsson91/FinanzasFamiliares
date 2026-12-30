@@ -2007,6 +2007,70 @@
       });
       document.getElementById('notifBtn').addEventListener('click', requestDueNotifications);
       document.getElementById('cfgNotifBtn').addEventListener('click', requestDueNotifications);
+
+      // Month switcher
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        state.activeMonth--;
+        if (state.activeMonth < 0) { state.activeMonth = 11; state.activeYear--; }
+        saveState();
+        renderCurrentTab();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        state.activeMonth++;
+        if (state.activeMonth > 11) { state.activeMonth = 0; state.activeYear++; }
+        saveState();
+        renderCurrentTab();
+      });
+
+      // Mes Actual: ingresos, búsqueda, orden, agregar
+      document.getElementById('toggleIncomesBtn').addEventListener('click', () => {
+        state.hideIncomes = !state.hideIncomes;
+        saveState();
+        renderMesTab();
+      });
+      ['inputSueldoGus', 'inputSueldoSole', 'inputRemanenteGus', 'inputRemanenteSole'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          const map = {
+            inputSueldoGus: 'sueldoGus',
+            inputSueldoSole: 'sueldoSole',
+            inputRemanenteGus: 'remanenteGus',
+            inputRemanenteSole: 'remanenteSole'
+          };
+          state.incomes[map[id]] = Number(el.value) || 0;
+          saveState();
+          renderMesTab();
+        });
+      });
+      document.getElementById('addExtraIncomeBtn').addEventListener('click', openExtrasModal);
+      document.getElementById('viewExtraIncomeBtn').addEventListener('click', openExtrasModal);
+      document.getElementById('searchOwnInput').addEventListener('input', (e) => {
+        ownSearch = e.target.value;
+        renderMesTab();
+      });
+      document.getElementById('ownSortSelect').addEventListener('change', (e) => {
+        ownSort = e.target.value;
+        renderMesTab();
+      });
+      document.getElementById('openAddOwnModalBtn').addEventListener('click', () => openOwnItemModal());
+
+      // Tarjetas: agregar consumo + filtro de titular
+      document.getElementById('openAddCardPurchaseBtn').addEventListener('click', () => openAddCardPurchaseModal());
+      document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cardHolderFilter = btn.dataset.holder;
+          renderTarjetasTab();
+        });
+      });
+
+      // EBBE: agregar ítem + orden
+      document.getElementById('openAddEbbeModalBtn').addEventListener('click', () => openEbbeItemModal());
+      document.getElementById('ebbeSortSelect').addEventListener('change', (e) => {
+        ebbeSort = e.target.value;
+        renderEbbeTab();
+      });
+
       updateNotifIcon();
       if (('Notification' in window) && Notification.permission === 'granted') {
         setTimeout(() => checkAndNotifyDueItems(false), 1200);
