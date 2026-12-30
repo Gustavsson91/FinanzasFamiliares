@@ -625,30 +625,42 @@
       if (!item) return;
       const monthKey = getMonthKey();
       const rec = getOwnRecord(item, monthKey);
-      const loads = Array.isArray(rec.naftaLoads) ? rec.naftaLoads.map(l => ({ amount: l?.amount || '', date: l?.date || '' })) : [];
-      while (loads.length < 4) loads.push({ amount: '', date: '' });
+      const loads = Array.isArray(rec.naftaLoads)
+        ? rec.naftaLoads.map(l => ({ amount: l?.amount || '', liters: l?.liters || '', date: l?.date || '' }))
+        : [];
+      while (loads.length < 4) loads.push({ amount: '', liters: '', date: '' });
 
       const calcTotal = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.amount) || 0), 0);
+      const calcLiters = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.liters) || 0), 0);
+      const fmtLiters = (v) => `${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('es-AR')} L`;
 
       const rowsHtml = [0, 1, 2, 3].map(idx => {
         const amt = loads[idx] ? (loads[idx].amount || '') : '';
+        const lit = loads[idx] ? (loads[idx].liters || '') : '';
         const dt = loads[idx] ? (loads[idx].date || '') : '';
-        return '<div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">'
+        return '<div class="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr_auto] items-center gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">'
           + '<span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 w-16">Carga ' + (idx + 1) + '</span>'
           + '<div class="relative">'
           + '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>'
           + '<input type="number" inputmode="decimal" data-nafta-amt="' + idx + '" value="' + amt + '" placeholder="0" class="w-full pl-6 pr-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />'
+          + '</div>'
+          + '<div class="relative">'
+          + '<input type="number" step="0.01" inputmode="decimal" data-nafta-liters="' + idx + '" value="' + lit + '" placeholder="0" class="w-full pl-2.5 pr-6 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />'
+          + '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">L</span>'
           + '</div>'
           + '<input type="date" data-nafta-date="' + idx + '" value="' + dt + '" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-[11px]" />'
           + '</div>';
       }).join('');
 
       const bodyHtml = '<form id="naftaLoadsForm" class="space-y-3 text-xs sm:text-sm">'
-        + '<p class="text-[11px] text-cream-800/70 dark:text-slate-400">Cargá hasta 4 valores parciales del mes. El total se actualiza automáticamente en <strong>' + escapeHtml(item.name) + '</strong>.</p>'
+        + '<p class="text-[11px] text-cream-800/70 dark:text-slate-400">Cargá hasta 4 valores parciales del mes con sus litros. El total se actualiza automáticamente en <strong>' + escapeHtml(item.name) + '</strong>.</p>'
         + '<div class="space-y-2.5">' + rowsHtml + '</div>'
-        + '<div class="flex items-center justify-between pt-2 border-t border-cream-200 dark:border-slate-800">'
+        + '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200 dark:border-slate-800">'
         + '<span class="text-xs font-semibold text-cream-800/70 dark:text-slate-400">Total del mes:</span>'
+        + '<div class="flex items-center gap-3">'
+        + '<span id="naftaLoadsLitersTotal" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300">' + fmtLiters(calcLiters()) + '</span>'
         + '<span id="naftaLoadsTotal" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">' + fmtMoney(calcTotal()) + '</span>'
+        + '</div>'
         + '</div>'
         + '<div class="flex justify-end gap-2 pt-1">'
         + '<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>'
@@ -657,27 +669,37 @@
         + '</form>';
 
       openModal('Cargas de NAFTA — ' + MONTH_NAMES[state.activeMonth], bodyHtml, () => {
-        const updateTotal = () => {
+        const updateTotals = () => {
           const el = document.getElementById('naftaLoadsTotal');
           if (el) el.textContent = fmtMoney(calcTotal());
+          const litEl = document.getElementById('naftaLoadsLitersTotal');
+          if (litEl) litEl.textContent = fmtLiters(calcLiters());
         };
         document.querySelectorAll('[data-nafta-amt]').forEach(inp => {
           inp.addEventListener('input', () => {
             const idx = Number(inp.dataset.naftaAmt);
-            loads[idx] = { amount: Number(inp.value) || 0, date: loads[idx]?.date || '' };
-            updateTotal();
+            loads[idx] = { amount: Number(inp.value) || 0, liters: Number(loads[idx]?.liters) || 0, date: loads[idx]?.date || '' };
+            updateTotals();
+          });
+        });
+        document.querySelectorAll('[data-nafta-liters]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.naftaLiters);
+            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, liters: Number(inp.value) || 0, date: loads[idx]?.date || '' };
+            updateTotals();
           });
         });
         document.querySelectorAll('[data-nafta-date]').forEach(inp => {
           inp.addEventListener('change', () => {
             const idx = Number(inp.dataset.naftaDate);
-            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, date: inp.value || '' };
+            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, liters: Number(loads[idx]?.liters) || 0, date: inp.value || '' };
           });
         });
         document.getElementById('naftaLoadsForm').addEventListener('submit', e => {
           e.preventDefault();
           const cleaned = loads.slice(0, 4).map(l => ({
             amount: Number(l?.amount) || 0,
+            liters: Number(l?.liters) || 0,
             date: l?.date || ''
           }));
           const sum = cleaned.reduce((s, l) => s + l.amount, 0);
@@ -1508,10 +1530,12 @@
                     <span>${item.frequency || 'Mensual'}</span>
                   </div>
                   ${isNaftaItem(item) ? (() => {
-                    const loads = Array.isArray(item.naftaLoads) ? item.naftaLoads.filter(l => (Number(l?.amount) || 0) > 0) : [];
+                    const loads = Array.isArray(item.naftaLoads) ? item.naftaLoads.filter(l => (Number(l?.amount) || 0) > 0 || (Number(l?.liters) || 0) > 0) : [];
+                    const totalLiters = loads.reduce((s, l) => s + (Number(l?.liters) || 0), 0);
+                    const totalLitersText = totalLiters > 0 ? ` • ${(Math.round(totalLiters * 100) / 100).toLocaleString('es-AR')} L` : '';
                     return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas</span>
-                      ${loads.map((l, idx) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}</span>`).join('')}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas${totalLitersText}</span>
+                      ${loads.map((l, idx) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}${(Number(l?.liters) || 0) > 0 ? ` (${(Math.round(Number(l.liters) * 100) / 100).toLocaleString('es-AR')} L)` : ''}</span>`).join('')}
                     </div>`;
                   })() : ''}
                 </div>
