@@ -783,6 +783,23 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
+    function openModal(title, bodyHtml, onReady) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const titleEl = document.getElementById('modalTitle');
+      const bodyEl = document.getElementById('modalBody');
+      if (!backdrop || !titleEl || !bodyEl) return;
+      titleEl.textContent = title;
+      bodyEl.innerHTML = bodyHtml;
+      backdrop.classList.remove('hidden');
+      if (typeof onReady === 'function') onReady();
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+    window.closeModal = closeModal;
+
     function updateNotifIcon() {
       const icon = document.getElementById('notifBtnIcon');
       if (!icon) return;
@@ -1984,6 +2001,10 @@
       // Theme buttons
       document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
       document.getElementById('cfgThemeToggleBtn').addEventListener('click', toggleTheme);
+      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      });
       document.getElementById('notifBtn').addEventListener('click', requestDueNotifications);
       document.getElementById('cfgNotifBtn').addEventListener('click', requestDueNotifications);
       updateNotifIcon();
