@@ -25,12 +25,12 @@
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             cream: {
-              50: '#F5E6D3',
-              100: '#ECD5B8',
-              200: '#DFBF98',
-              300: '#CCA477',
-              800: '#4E2A5E',
-              900: '#2E143B',
+              50: '#F4F6F9',
+              100: '#EAEFF5',
+              200: '#DCE3EC',
+              300: '#C4CFDE',
+              800: '#475569',
+              900: '#1E293B',
             }
           }
         }
@@ -249,6 +249,9 @@
           </div>
           <button id="openAddCardPurchaseBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
             <i class="fa-solid fa-plus"></i> Agregar consumo en cuotas
+          </button>
+          <button id="openAddCardRefundBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-arrow-rotate-left"></i> Bonificación / Reintegro
           </button>
         </div>
       </div>
@@ -1821,31 +1824,35 @@
         const curCuota = diff + 1;
         const isActiveThisMonth = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
         const isPurchasePaid = isActiveThisMonth && isCardPaid(p.cardId);
+        const isRefund = !!p.isRefund || (Number(p.installmentAmount) || 0) < 0;
         const pct = p.isRecurring
           ? (diff >= 0 ? 100 : 0)
           : Math.max(0, Math.min(100, Math.round((curCuota / p.totalInstallments) * 100)));
         const badgeText = p.isRecurring
-          ? (diff < 0 ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}` : 'Débito mensual')
+          ? (diff < 0 ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}` : (isRefund ? 'Reintegro mensual' : 'Débito mensual'))
           : (curCuota < 1
               ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
-              : (curCuota > p.totalInstallments ? 'Finalizado' : `Cuota ${curCuota} de ${p.totalInstallments}`));
+              : (curCuota > p.totalInstallments ? 'Finalizado' : (p.totalInstallments === 1 && isRefund ? 'Reintegro único' : `Cuota ${curCuota} de ${p.totalInstallments}`)));
         return `
           <div class="rounded-2xl border p-3.5 space-y-2 transition ${
             isPurchasePaid
               ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-700'
-              : `bg-white dark:bg-slate-900 ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'}`
+              : (isRefund
+                  ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
+                  : `bg-white dark:bg-slate-900 ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'}`)
           }">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="font-bold text-sm ${isPurchasePaid ? 'text-emerald-900 dark:text-emerald-200' : ''}">${p.desc}</div>
+                <div class="font-bold text-sm ${isPurchasePaid || isRefund ? 'text-emerald-900 dark:text-emerald-200' : ''}">${p.desc}</div>
                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${card ? card.badge : 'bg-indigo-100 text-indigo-700'}">${card ? card.label : ''}</span>
+                  ${isRefund ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-arrow-rotate-left mr-0.5"></i> Bonificación / Reintegro</span>` : ''}
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800">${badgeText}</span>
                   ${isPurchasePaid ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check mr-0.5"></i> Pagado</span>` : ''}
                 </div>
               </div>
               <div class="text-right">
-                <div class="font-extrabold text-sm ${isPurchasePaid ? 'text-emerald-600 dark:text-emerald-400' : (card ? card.textCls : 'text-indigo-600 dark:text-indigo-400')}">${fmtMoney(p.installmentAmount)}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
+                <div class="font-extrabold text-sm ${isPurchasePaid || isRefund ? 'text-emerald-600 dark:text-emerald-400' : (card ? card.textCls : 'text-indigo-600 dark:text-indigo-400')}">${isRefund ? '-' : ''}${fmtMoney(Math.abs(Number(p.installmentAmount) || 0))}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
                 <div class="flex items-center justify-end gap-2 mt-0.5">
                   <button data-edit-purchase="${p.id}" class="text-[11px] font-semibold text-cream-800/80 dark:text-slate-300 hover:underline"><i class="fa-solid fa-pen text-[9px] mr-0.5"></i>Editar</button>
                   <button data-del-purchase="${p.id}" class="text-[11px] text-rose-500 hover:underline">Eliminar</button>
@@ -1853,7 +1860,7 @@
               </div>
             </div>
             <div class="h-1.5 rounded-full bg-cream-100 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full ${isPurchasePaid ? 'bg-emerald-500' : (card ? card.bar : 'bg-indigo-500')} rounded-full transition-all" style="width:${pct}%"></div>
+              <div class="h-full ${isPurchasePaid || isRefund ? 'bg-emerald-500' : (card ? card.bar : 'bg-indigo-500')} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
         `;
@@ -1864,10 +1871,134 @@
       });
       listEl.querySelectorAll('[data-del-purchase]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.cardPurchases = state.cardPurchases.filter(p => p.id !== btn.dataset.delPurchase);
+          state.cardPurchases = state.cardPurchases.filter(x => x.id !== btn.dataset.delPurchase);
           saveState();
           renderTarjetasTab();
-          showToast('Consumo eliminado');
+          showToast('Movimiento eliminado');
+        });
+      });
+    }
+
+    function openAddCardPurchaseModal(editId = null, defaultRefund = false) {
+      const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
+      const item = existing || {
+        desc: '',
+        cardId: CARDS[0].id,
+        installmentAmount: '',
+        isRecurring: false,
+        isRefund: defaultRefund,
+        totalInstallments: defaultRefund ? 1 : 3,
+        startMonth: state.activeMonth,
+        startYear: state.activeYear
+      };
+      const isRefundInitial = !!item.isRefund || (Number(item.installmentAmount) || 0) < 0;
+      const displayAmount = item.installmentAmount !== '' ? Math.abs(Number(item.installmentAmount) || 0) : '';
+      const modalTitle = existing
+        ? `Editar: ${item.desc}`
+        : (isRefundInitial ? 'Agregar bonificación / reintegro' : 'Agregar consumo / débito en tarjeta');
+
+      openModal(modalTitle, `
+        <form id="purchaseForm" class="space-y-3 text-xs sm:text-sm">
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-cream-100 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+            <label class="cursor-pointer">
+              <input type="radio" name="entryType" value="charge" ${!isRefundInitial ? 'checked' : ''} class="peer sr-only" />
+              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition">
+                Consumo / Débito
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="entryType" value="refund" ${isRefundInitial ? 'checked' : ''} class="peer sr-only" />
+              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">
+                Bonificación / Reintegro
+              </div>
+            </label>
+          </div>
+          <label class="block">
+            <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
+            <input name="desc" required value="${item.desc}" placeholder="Ej. Zapatillas, Reintegro promo, Saldo a favor..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Tarjeta</span>
+              <select name="cardId" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+                ${CARDS.map(c => `<option value="${c.id}" ${item.cardId === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Monto mensual / cuota ($) *</span>
+              <input name="installmentAmount" required type="number" min="0" inputmode="decimal" value="${displayAmount}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+          </div>
+          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+            <input id="purchaseRecurringChk" name="isRecurring" type="checkbox" ${item.isRecurring ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="font-medium">Es mensual (se repite todos los meses)</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label id="purchaseInstallmentsWrap" class="block ${item.isRecurring ? 'opacity-40' : ''}">
+              <span class="text-[11px] font-semibold text-slate-400">Cuotas (1-24)</span>
+              <input id="purchaseInstallmentsInput" name="totalInstallments" ${item.isRecurring ? 'disabled' : 'required'} type="number" min="1" max="24" value="${item.totalInstallments || (isRefundInitial ? 1 : 3)}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Mes de inicio</span>
+              <select name="startMonth" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+                ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${idx === item.startMonth ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Año</span>
+              <input name="startYear" required type="number" value="${item.startYear}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            </label>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
+            <button id="purchaseSubmitBtn" type="submit" class="px-4 py-2 rounded-xl ${isRefundInitial ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-semibold">${existing ? 'Guardar cambios' : 'Guardar'}</button>
+          </div>
+        </form>
+      `, () => {
+        const chk = document.getElementById('purchaseRecurringChk');
+        const instWrap = document.getElementById('purchaseInstallmentsWrap');
+        const instInp = document.getElementById('purchaseInstallmentsInput');
+        const submitBtn = document.getElementById('purchaseSubmitBtn');
+        chk.addEventListener('change', () => {
+          const rec = chk.checked;
+          instInp.disabled = rec;
+          instInp.required = !rec;
+          instWrap.classList.toggle('opacity-40', rec);
+        });
+        document.querySelectorAll('input[name="entryType"]').forEach(radio => {
+          radio.addEventListener('change', () => {
+            const refund = radio.value === 'refund';
+            submitBtn.className = `px-4 py-2 rounded-xl ${refund ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-semibold`;
+            if (!existing && !chk.checked) {
+              instInp.value = refund ? 1 : 3;
+            }
+          });
+        });
+        document.getElementById('purchaseForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const isRecurring = chk.checked;
+          const isRefund = fd.get('entryType') === 'refund';
+          const rawAmount = Math.abs(Number(fd.get('installmentAmount')) || 0);
+          const data = {
+            desc: fd.get('desc').trim(),
+            cardId: fd.get('cardId'),
+            installmentAmount: isRefund ? -rawAmount : rawAmount,
+            isRefund,
+            isRecurring,
+            totalInstallments: isRecurring ? 0 : Math.max(1, Math.min(24, Number(fd.get('totalInstallments')) || 1)),
+            startMonth: Number(fd.get('startMonth')),
+            startYear: Number(fd.get('startYear'))
+          };
+          if (existing) {
+            Object.assign(existing, data);
+          } else {
+            state.cardPurchases.push({ id: uid('p'), ...data });
+          }
+          saveState();
+          closeModal();
+          renderTarjetasTab();
+          showToast(existing ? 'Movimiento actualizado' : (isRefund ? 'Bonificación / reintegro agregado' : (isRecurring ? 'Débito mensual agregado' : 'Consumo agregado')));
         });
       });
     }
@@ -1908,96 +2039,6 @@
           closeModal();
           renderTarjetasTab();
           showToast(`Fechas de ${card.label} actualizadas`);
-        });
-      });
-    }
-
-    function openAddCardPurchaseModal(editId = null) {
-      const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
-      const item = existing || {
-        desc: '',
-        cardId: CARDS[0].id,
-        installmentAmount: '',
-        isRecurring: false,
-        totalInstallments: 3,
-        startMonth: state.activeMonth,
-        startYear: state.activeYear
-      };
-      openModal(existing ? `Editar: ${item.desc}` : 'Agregar consumo / débito en tarjeta', `
-        <form id="purchaseForm" class="space-y-3 text-xs sm:text-sm">
-          <label class="block">
-            <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
-            <input name="desc" required value="${item.desc}" placeholder="Ej. Zapatillas, Netflix, Seguro..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-          </label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Tarjeta</span>
-              <select name="cardId" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
-                ${CARDS.map(c => `<option value="${c.id}" ${item.cardId === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Monto mensual / cuota ($) *</span>
-              <input name="installmentAmount" required type="number" inputmode="decimal" value="${item.installmentAmount || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-            </label>
-          </div>
-          <label class="flex items-center gap-2 pt-1 cursor-pointer">
-            <input id="purchaseRecurringChk" name="isRecurring" type="checkbox" ${item.isRecurring ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded" />
-            <span class="font-medium">Es débito automático mensual (se repite todos los meses)</span>
-          </label>
-          <div class="grid grid-cols-3 gap-2.5">
-            <label id="purchaseInstallmentsWrap" class="block ${item.isRecurring ? 'opacity-40' : ''}">
-              <span class="text-[11px] font-semibold text-slate-400">Cuotas (1-24)</span>
-              <input id="purchaseInstallmentsInput" name="totalInstallments" ${item.isRecurring ? 'disabled' : 'required'} type="number" min="1" max="24" value="${item.totalInstallments || 3}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Mes de inicio</span>
-              <select name="startMonth" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
-                ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${idx === item.startMonth ? 'selected' : ''}>${m}</option>`).join('')}
-              </select>
-            </label>
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Año</span>
-              <input name="startYear" required type="number" value="${item.startYear}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-            </label>
-          </div>
-          <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">${existing ? 'Guardar cambios' : 'Guardar'}</button>
-          </div>
-        </form>
-      `, () => {
-        const chk = document.getElementById('purchaseRecurringChk');
-        const instWrap = document.getElementById('purchaseInstallmentsWrap');
-        const instInp = document.getElementById('purchaseInstallmentsInput');
-        chk.addEventListener('change', () => {
-          const rec = chk.checked;
-          instInp.disabled = rec;
-          instInp.required = !rec;
-          instWrap.classList.toggle('opacity-40', rec);
-        });
-        document.getElementById('purchaseForm').addEventListener('submit', e => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          const isRecurring = chk.checked;
-          const data = {
-            desc: fd.get('desc').trim(),
-            cardId: fd.get('cardId'),
-            installmentAmount: Number(fd.get('installmentAmount')) || 0,
-            isRecurring,
-            totalInstallments: isRecurring ? 0 : Math.max(1, Math.min(24, Number(fd.get('totalInstallments')) || 1)),
-            startMonth: Number(fd.get('startMonth')),
-            startYear: Number(fd.get('startYear'))
-          };
-          if (existing) {
-            Object.assign(existing, data);
-          } else {
-            state.cardPurchases.push({ id: uid('p'), ...data });
-          }
-          saveState();
-          closeModal();
-          renderTarjetasTab();
-          showToast(existing ? 'Consumo actualizado' : (isRecurring ? 'Débito mensual agregado' : 'Consumo agregado'));
         });
       });
     }
@@ -2333,9 +2374,9 @@
         renderMesTab();
       });
       document.getElementById('openAddOwnModalBtn').addEventListener('click', () => openOwnItemModal());
-
-      // Tarjetas: agregar consumo + filtro de titular
+      // Tarjetas: agregar consumo + bonificación/reintegro + filtro de titular
       document.getElementById('openAddCardPurchaseBtn').addEventListener('click', () => openAddCardPurchaseModal());
+      document.getElementById('openAddCardRefundBtn').addEventListener('click', () => openAddCardPurchaseModal(null, true));
       document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           cardHolderFilter = btn.dataset.holder;
