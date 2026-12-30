@@ -241,9 +241,16 @@
           <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Tarjetas de Crédito</h2>
           <p class="text-xs text-cream-800/70 dark:text-slate-400">Proyección de cuotas y vencimientos (débito automático)</p>
         </div>
-        <button id="openAddCardPurchaseBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-plus"></i> Agregar consumo en cuotas
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 rounded-xl p-1">
+            <button id="cardsPrevMonthBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-cream-100 dark:hover:bg-slate-800 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-left"></i></button>
+            <span id="cardsActiveMonthLabel" class="px-3 text-xs sm:text-sm font-bold min-w-[125px] text-center">Diciembre 2026</span>
+            <button id="cardsNextMonthBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-cream-100 dark:hover:bg-slate-800 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <button id="openAddCardPurchaseBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-plus"></i> Agregar consumo en cuotas
+          </button>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -934,22 +941,40 @@
             </div>
           `).join('');
 
-      openModal('Próximos vencimientos (3 días)', `
+      openModal('Vencimientos próximos', `
         <div class="space-y-3">
           <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-cream-800/70 dark:text-slate-400">Estado de alertas</span>
             ${statusBadge}
-            <span class="text-[11px] text-slate-400">${alerts.length} alerta${alerts.length === 1 ? '' : 's'}</span>
           </div>
-          <div class="max-h-64 overflow-y-auto">${listHtml}</div>
-          ${permStatus !== 'granted' ? `
-            <p class="text-[11px] text-cream-800/70 dark:text-slate-400">
-              Para recibir alertas en segundo plano, activá <strong>Notificaciones</strong> desde <em>Ajustes de Android → Apps → OIKOS → Notificaciones</em>.
-            </p>` : ''}
-          <div class="flex justify-end pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Entendido</button>
+          <div class="max-h-72 overflow-y-auto">${listHtml}</div>
+          <div class="flex justify-end pt-2 border-t border-cream-200 dark:border-slate-800">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cerrar</button>
           </div>
         </div>
       `);
+    }
+
+    async function showSystemNotification(title, body) {
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, {
+              body,
+              icon: './icon.png',
+              badge: './icon.png',
+              tag: 'oikos-vencimientos',
+              renotify: true
+            });
+            return;
+          }
+        }
+        new Notification(title, { body, icon: './icon.png' });
+      } catch (err) {
+        console.warn('No se pudo mostrar la notificación del sistema:', err);
+      }
     }
 
     async function checkAndNotifyDueItems(force = false) {
@@ -977,44 +1002,32 @@
         openDueAlertsModal(alerts, 'unsupported');
         return;
       }
+      // Abrir siempre el modal primero para que la campanita responda al instante en la APK
+      openDueAlertsModal(alerts, Notification.permission);
+
       if (Notification.permission === 'granted') {
-        await registerPushToken();
-        await checkAndNotifyDueItems(true);
-        openDueAlertsModal(alerts, 'granted');
+        try {
+          await registerPushToken();
+          await checkAndNotifyDueItems(true);
+        } catch (err) {
+          console.warn('Error actualizando notificaciones:', err);
+        }
         return;
       }
       if (Notification.permission === 'denied') {
-        openDueAlertsModal(alerts, 'denied');
         return;
       }
-      const perm = await Notification.requestPermission();
-      updateNotifIcon();
-      if (perm === 'granted') {
-        await registerPushToken();
-        await checkAndNotifyDueItems(true);
-        showToast('Notificaciones push activadas');
-      }
-      openDueAlertsModal(alerts, perm);
-    }
-
-    async function registerPushToken() {
       try {
-        if (!('serviceWorker' in navigator)) return;
-        const supported = await isSupported();
-        if (!supported) return;
-        const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
-        if (!fcmMessaging) fcmMessaging = getMessaging(app);
-        if (!FCM_VAPID_KEY || FCM_VAPID_KEY.includes('PEGAR_AQUI')) return;
-        const token = await getToken(fcmMessaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
-        if (token) {
-          if (!Array.isArray(state.fcmTokens)) state.fcmTokens = [];
-          if (!state.fcmTokens.includes(token)) {
-            state.fcmTokens.push(token);
-            saveState();
-          }
+        const perm = await Notification.requestPermission();
+        updateNotifIcon();
+        if (perm === 'granted') {
+          await registerPushToken();
+          await checkAndNotifyDueItems(true);
+          showToast('Notificaciones push activadas');
+          openDueAlertsModal(alerts, perm);
         }
       } catch (err) {
-        console.warn('No se pudo registrar el token push:', err);
+        console.warn('Error pidiendo permiso de notificaciones:', err);
       }
     }
 
@@ -1133,6 +1146,8 @@
       const label = `${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
       const mLabel = document.getElementById('activeMonthLabel');
       if (mLabel) mLabel.textContent = label;
+      const cmLabel = document.getElementById('cardsActiveMonthLabel');
+      if (cmLabel) cmLabel.textContent = label;
       const hmLabel = document.getElementById('headerActiveMonth');
       if (hmLabel) hmLabel.textContent = label;
       updateNotifIcon();
@@ -1706,18 +1721,18 @@
             return active ? acc + (Number(p.installmentAmount) || 0) : acc;
           }, 0);
         const { closeDate, dueDate } = getCardDates(c.id);
-        const isPaid = !c.autoDebit && isCardPaid(c.id);
+        const isPaid = isCardPaid(c.id);
         const dueUrgency = getDueUrgencyBadge(dueDate, isPaid);
         return `
           <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${isPaid ? 'border-emerald-400 dark:border-emerald-600' : c.cardCls} p-3 flex flex-col justify-between gap-1.5">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[11px] font-bold ${c.textCls}">${c.label}</span>
               ${c.autoDebit
-                ? `<i class="fa-solid fa-bolt text-[9px] ${c.textCls}" title="Débito Automático"></i>`
+                ? `<i class="fa-solid ${isPaid ? 'fa-check text-emerald-600 dark:text-emerald-400' : `fa-bolt ${c.textCls}` } text-[9px]" title="Débito Automático"></i>`
                 : `<i class="fa-solid fa-hand-pointer text-[9px] ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}" title="Pago Manual"></i>`
               }
             </div>
-            <div class="text-sm font-extrabold ${c.textCls}">${fmtMoney(total)}</div>
+            <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : c.textCls}">${fmtMoney(total)}</div>
             ${!c.autoDebit ? `
               <button type="button" data-toggle-card-paid="${c.id}" class="w-full py-1 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition ${
                 isPaid
@@ -1727,7 +1742,10 @@
                 <i class="fa-solid ${isPaid ? 'fa-check' : 'fa-circle-check'} text-[9px]"></i>
                 ${isPaid ? 'Pagada' : 'Marcar pagada'}
               </button>
-            ` : `<span class="text-[9px] font-semibold text-slate-400"><i class="fa-solid fa-bolt mr-0.5"></i> Débito automático</span>`}
+            ` : (isPaid
+              ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-check"></i> Pagada (débito auto)</span>`
+              : `<span class="text-[9px] font-semibold text-slate-400"><i class="fa-solid fa-bolt mr-0.5"></i> Débito automático</span>`
+            )}
             ${dueUrgency ? `<div class="mt-0.5">${dueUrgency}</div>` : ''}
             <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:opacity-80 transition" title="Editar cierre y vencimiento">
               <span class="flex flex-col leading-tight">
@@ -1801,6 +1819,8 @@
         const card = CARDS.find(c => c.id === p.cardId);
         const diff = monthDiff(p.startYear, p.startMonth, curY, curM);
         const curCuota = diff + 1;
+        const isActiveThisMonth = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
+        const isPurchasePaid = isActiveThisMonth && isCardPaid(p.cardId);
         const pct = p.isRecurring
           ? (diff >= 0 ? 100 : 0)
           : Math.max(0, Math.min(100, Math.round((curCuota / p.totalInstallments) * 100)));
@@ -1810,17 +1830,22 @@
               ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
               : (curCuota > p.totalInstallments ? 'Finalizado' : `Cuota ${curCuota} de ${p.totalInstallments}`));
         return `
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'} p-3.5 space-y-2">
+          <div class="rounded-2xl border p-3.5 space-y-2 transition ${
+            isPurchasePaid
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-700'
+              : `bg-white dark:bg-slate-900 ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'}`
+          }">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="font-bold text-sm">${p.desc}</div>
+                <div class="font-bold text-sm ${isPurchasePaid ? 'text-emerald-900 dark:text-emerald-200' : ''}">${p.desc}</div>
                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${card ? card.badge : 'bg-indigo-100 text-indigo-700'}">${card ? card.label : ''}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800">${badgeText}</span>
+                  ${isPurchasePaid ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check mr-0.5"></i> Pagado</span>` : ''}
                 </div>
               </div>
               <div class="text-right">
-                <div class="font-extrabold text-sm ${card ? card.textCls : 'text-indigo-600 dark:text-indigo-400'}">${fmtMoney(p.installmentAmount)}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
+                <div class="font-extrabold text-sm ${isPurchasePaid ? 'text-emerald-600 dark:text-emerald-400' : (card ? card.textCls : 'text-indigo-600 dark:text-indigo-400')}">${fmtMoney(p.installmentAmount)}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
                 <div class="flex items-center justify-end gap-2 mt-0.5">
                   <button data-edit-purchase="${p.id}" class="text-[11px] font-semibold text-cream-800/80 dark:text-slate-300 hover:underline"><i class="fa-solid fa-pen text-[9px] mr-0.5"></i>Editar</button>
                   <button data-del-purchase="${p.id}" class="text-[11px] text-rose-500 hover:underline">Eliminar</button>
@@ -1828,7 +1853,7 @@
               </div>
             </div>
             <div class="h-1.5 rounded-full bg-cream-100 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full ${card ? card.bar : 'bg-indigo-500'} rounded-full transition-all" style="width:${pct}%"></div>
+              <div class="h-full ${isPurchasePaid ? 'bg-emerald-500' : (card ? card.bar : 'bg-indigo-500')} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
         `;
@@ -2258,6 +2283,18 @@
         renderCurrentTab();
       });
       document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        state.activeMonth++;
+        if (state.activeMonth > 11) { state.activeMonth = 0; state.activeYear++; }
+        saveState();
+        renderCurrentTab();
+      });
+      document.getElementById('cardsPrevMonthBtn').addEventListener('click', () => {
+        state.activeMonth--;
+        if (state.activeMonth < 0) { state.activeMonth = 11; state.activeYear--; }
+        saveState();
+        renderCurrentTab();
+      });
+      document.getElementById('cardsNextMonthBtn').addEventListener('click', () => {
         state.activeMonth++;
         if (state.activeMonth > 11) { state.activeMonth = 0; state.activeYear++; }
         saveState();
