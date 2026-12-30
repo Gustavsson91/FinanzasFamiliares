@@ -195,7 +195,7 @@
             <i class="fa-solid fa-plus text-[10px]"></i> Agregar nota
           </button>
         </div>
-        <div id="importantNotesList" class="flex flex-wrap gap-2"></div>
+        <div id="importantNotesList" class="space-y-1.5"></div>
       </div>
 
       <!-- Incomes Section (collapsible with eye buttons) -->
@@ -242,7 +242,7 @@
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div id="kpisGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3.5">
           <div class="text-[10px] uppercase font-semibold text-cream-800/70 dark:text-slate-400">Total Disponible</div>
           <div id="kpiDisponible" class="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">$0</div>
@@ -948,7 +948,8 @@
       const countEl = document.getElementById('notesCountBadge');
       if (!listEl || !countEl) return;
       const notes = Array.isArray(state.importantNotes) ? state.importantNotes : [];
-      countEl.textContent = notes.length;
+      const pendingCount = notes.filter(n => !n.done).length;
+      countEl.textContent = pendingCount;
 
       if (notes.length === 0) {
         listEl.innerHTML = '<span class="text-[11px] text-slate-400">Sin observaciones cargadas. Usá "+ Agregar nota" para recordar aumentos o bajas de suscripciones.</span>';
@@ -973,15 +974,37 @@
         }
       };
 
-      listEl.innerHTML = notes.map(n => {
+      const sortedNotes = [...notes].sort((a, b) => Number(!!a.done) - Number(!!b.done));
+
+      listEl.innerHTML = sortedNotes.map(n => {
         const st = styleMap[n.type] || styleMap.info;
-        return '<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium ' + st.cls + '">'
-          + '<i class="fa-solid ' + st.icon + ' text-[11px]"></i>'
-          + '<span class="font-bold text-[10px] uppercase opacity-75">' + st.label + ':</span>'
-          + '<span>' + escapeHtml(n.text) + '</span>'
-          + '<button type="button" data-del-note="' + n.id + '" class="ml-1 opacity-60 hover:opacity-100 text-[11px]" title="Eliminar"><i class="fa-solid fa-xmark"></i></button>'
+        const isDone = !!n.done;
+        const rowCls = isDone
+          ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/60 text-emerald-900/70 dark:text-emerald-200/70'
+          : st.cls;
+        return '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition ' + rowCls + '">'
+          + '<label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">'
+          + '<input type="checkbox" data-toggle-note="' + n.id + '" ' + (isDone ? 'checked' : '') + ' class="w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />'
+          + '<span class="flex items-center gap-1.5 min-w-0 flex-wrap">'
+          + '<i class="fa-solid ' + (isDone ? 'fa-check text-emerald-600 dark:text-emerald-400' : st.icon) + ' text-[11px] shrink-0"></i>'
+          + '<span class="font-bold text-[10px] uppercase opacity-75 shrink-0">' + st.label + ':</span>'
+          + '<span class="' + (isDone ? 'line-through decoration-emerald-500/70' : '') + '">' + escapeHtml(n.text) + '</span>'
+          + '</span>'
+          + '</label>'
+          + '<button type="button" data-del-note="' + n.id + '" class="ml-1 opacity-50 hover:opacity-100 hover:text-rose-600 text-[11px] shrink-0 transition" title="Eliminar nota"><i class="fa-solid fa-trash-can"></i></button>'
           + '</div>';
       }).join('');
+
+      listEl.querySelectorAll('[data-toggle-note]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const target = (state.importantNotes || []).find(x => x.id === chk.dataset.toggleNote);
+          if (!target) return;
+          target.done = chk.checked;
+          saveState();
+          renderImportantNotes();
+          showToast(chk.checked ? 'Observación marcada como hecha' : 'Observación pendiente');
+        });
+      });
 
       listEl.querySelectorAll('[data-del-note]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1021,7 +1044,8 @@
           state.importantNotes.push({
             id: uid('note'),
             type: fd.get('type') || 'info',
-            text: (fd.get('text') || '').trim()
+            text: (fd.get('text') || '').trim(),
+            done: false
           });
           saveState();
           closeModal();
@@ -1606,10 +1630,11 @@
         icon.className = state.hideIncomes ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
         txt.textContent = state.hideIncomes ? 'Mostrar ingresos' : 'Ocultar ingresos';
       }
-
+      const balGrid = document.getElementById('kpisGrid');
       const balIcon = document.getElementById('toggleBalancesIcon');
       const balTxt = document.getElementById('toggleBalancesText');
-      if (balIcon && balTxt) {
+      if (balGrid && balIcon && balTxt) {
+        balGrid.classList.toggle('hidden', !!state.hideBalances);
         balIcon.className = state.hideBalances ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
         balTxt.textContent = state.hideBalances ? 'Mostrar saldos' : 'Ocultar saldos';
       }
@@ -1657,14 +1682,13 @@
       const remanenteHoy = totalDisponible - totalPagado;
       const saldoProyectado = totalDisponible - totalGastos;
 
-      const mask = (v) => (state.hideBalances ? '••••••' : fmtMoney(v));
-      document.getElementById('kpiDisponible').textContent = mask(totalDisponible);
-      document.getElementById('kpiTotalGastos').textContent = mask(totalGastos);
-      document.getElementById('kpiPagado').textContent = mask(totalPagado);
-      document.getElementById('kpiPendiente').textContent = mask(totalPendiente);
-      document.getElementById('kpiRemanenteHoy').textContent = mask(remanenteHoy);
+      document.getElementById('kpiDisponible').textContent = fmtMoney(totalDisponible);
+      document.getElementById('kpiTotalGastos').textContent = fmtMoney(totalGastos);
+      document.getElementById('kpiPagado').textContent = fmtMoney(totalPagado);
+      document.getElementById('kpiPendiente').textContent = fmtMoney(totalPendiente);
+      document.getElementById('kpiRemanenteHoy').textContent = fmtMoney(remanenteHoy);
       const spEl = document.getElementById('kpiSaldoProyectado');
-      spEl.textContent = mask(saldoProyectado);
+      spEl.textContent = fmtMoney(saldoProyectado);
       spEl.className = `text-base sm:text-lg font-extrabold mt-1 ${saldoProyectado < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
 
       const upcomingBanner = document.getElementById('upcomingDueBanner');
@@ -1679,7 +1703,7 @@
             if (!y || !m || !d) return null;
             const due = new Date(y, m - 1, d);
             const diffDays = Math.round((due - today) / 86400000);
-            return { name: i.name, dueDate: i.dueDate, diffDays, d, m };
+            return { id: i.id, name: i.name, dueDate: i.dueDate, diffDays, d, m };
           })
           .filter(Boolean)
           .sort((a, b) => a.diffDays - b.diffDays)
@@ -1705,13 +1729,36 @@
               badgeCls = 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-800';
             }
             return `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${badgeCls}">
+              <button type="button" data-jump-item="${u.id}" title="Ir a ${escapeHtml(u.name)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer hover:opacity-85 active:scale-95 transition ${badgeCls}">
                 <span class="font-bold">${u.name}</span>
                 <span class="opacity-75">${String(u.d).padStart(2, '0')}/${String(u.m).padStart(2, '0')}</span>
                 <span class="font-extrabold">• ${badgeText}</span>
-              </span>
+              </button>
             `;
           }).join('');
+
+          upcomingChips.querySelectorAll('[data-jump-item]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const targetId = btn.dataset.jumpItem;
+              let el = document.getElementById(`own-item-${targetId}`);
+              if (!el) {
+                // Si estaba oculto por filtro o búsqueda, los limpiamos para mostrarlo
+                ownFilter = 'Todos';
+                ownSearch = '';
+                const sInp = document.getElementById('searchOwnInput');
+                if (sInp) sInp.value = '';
+                renderMesTab();
+                el = document.getElementById(`own-item-${targetId}`);
+              }
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('ring-2', 'ring-orange-500', 'ring-offset-2', 'dark:ring-offset-slate-950');
+                setTimeout(() => {
+                  el.classList.remove('ring-2', 'ring-orange-500', 'ring-offset-2', 'dark:ring-offset-slate-950');
+                }, 1800);
+              }
+            });
+          });
         }
       }
 
@@ -1747,18 +1794,18 @@
         const status = item.status || (item.paid ? 'Pagado' : 'Pendiente');
         const isPaid = status === 'Pagado';
         return `
-          <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                <input type="checkbox" ${item.isCard ? `data-card-month-check="${item.cardId}"` : `data-own-check="${item.id}"`} ${isPaid ? 'checked' : ''} class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
+          <div id="own-item-${item.id}" class="rounded-xl border px-3 py-2.5 space-y-1.5 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <input type="checkbox" ${item.isCard ? `data-card-month-check="${item.cardId}"` : `data-own-check="${item.id}"`} ${isPaid ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-bold text-sm ${isPaid ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60' : ''}">${item.name}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.isCard ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300' : 'bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300'}">${item.category}</span>
-                    ${item.autoDebit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : (item.isCard ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">Pago Manual</span>` : '')}
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="font-bold text-xs sm:text-sm leading-tight ${isPaid ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60' : ''}">${item.name}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold ${item.isCard ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300' : 'bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300'}">${item.category}</span>
+                    ${item.autoDebit ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : (item.isCard ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">Pago Manual</span>` : '')}
                     ${getDueUrgencyBadge(item.dueDate, isPaid, item.overdueFromMonth)}
                   </div>
-                  <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-cream-800/70 dark:text-slate-400">
                     ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
                     ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${formatShortDate(item.dueDate)}</span>` : ''}
                     <span>${item.frequency || 'Mensual'}</span>
@@ -1767,65 +1814,65 @@
                     const loads = Array.isArray(item.naftaLoads) ? item.naftaLoads.filter(l => (Number(l?.amount) || 0) > 0 || (Number(l?.liters) || 0) > 0) : [];
                     const totalLiters = loads.reduce((s, l) => s + (Number(l?.liters) || 0), 0);
                     const totalLitersText = totalLiters > 0 ? ` • ${(Math.round(totalLiters * 100) / 100).toLocaleString('es-AR')} L` : '';
-                    return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas${totalLitersText}</span>
-                      ${loads.map((l, idx) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}${(Number(l?.liters) || 0) > 0 ? ` (${(Math.round(Number(l.liters) * 100) / 100).toLocaleString('es-AR')} L)` : ''}</span>`).join('')}
+                    return `<div class="mt-1 flex flex-wrap items-center gap-1">
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas${totalLitersText}</span>
+                      ${loads.map((l, idx) => `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}${(Number(l?.liters) || 0) > 0 ? ` (${(Math.round(Number(l.liters) * 100) / 100).toLocaleString('es-AR')} L)` : ''}</span>`).join('')}
                     </div>`;
                   })() : ''}
                   ${isSuperItem(item) ? (() => {
                     const buys = Array.isArray(item.superPurchases) ? item.superPurchases : [];
                     if (buys.length === 0) return '';
-                    return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300"><i class="fa-solid fa-cart-shopping mr-1"></i>${buys.length} compra${buys.length === 1 ? '' : 's'}</span>
-                      ${buys.slice(0, 4).map(b => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">${escapeHtml(b.store)}${b.date ? ` (${formatShortDate(b.date).slice(0,5)})` : ''}: ${fmtMoney(b.amount)}</span>`).join('')}
-                      ${buys.length > 4 ? `<span class="text-[10px] text-slate-400">+${buys.length - 4} más</span>` : ''}
+                    return `<div class="mt-1 flex flex-wrap items-center gap-1">
+                      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300"><i class="fa-solid fa-cart-shopping mr-1"></i>${buys.length} compra${buys.length === 1 ? '' : 's'}</span>
+                      ${buys.slice(0, 4).map(b => `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">${escapeHtml(b.store)}${b.date ? ` (${formatShortDate(b.date).slice(0,5)})` : ''}: ${fmtMoney(b.amount)}</span>`).join('')}
+                      ${buys.length > 4 ? `<span class="text-[9px] text-slate-400">+${buys.length - 4} más</span>` : ''}
                     </div>`;
                   })() : ''}
                 </div>
               </div>
-              <div class="w-24 sm:w-28 shrink-0">
+              <div class="w-22 sm:w-24 shrink-0">
                 ${item.isCard
-                  ? `<div class="py-1.5 px-2 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-extrabold text-right text-indigo-600 dark:text-indigo-400">${fmtMoney(item.amount)}</div>`
+                  ? `<div class="py-1 px-2 rounded-lg bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs font-extrabold text-right text-indigo-600 dark:text-indigo-400">${fmtMoney(item.amount)}</div>`
                   : `<div class="relative">
-                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
-                      <input type="number" inputmode="decimal" data-own-amount="${item.id}" value="${item.amount || ''}" placeholder="0" class="w-full pl-5 pr-2 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />
+                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">$</span>
+                      <input type="number" inputmode="decimal" data-own-amount="${item.id}" value="${item.amount || ''}" placeholder="0" class="w-full pl-4 pr-1.5 py-1 rounded-lg bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs font-bold text-right" />
                     </div>`
                 }
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-cream-100 dark:border-slate-800/70">
-              <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-cream-100 dark:border-slate-800/70">
+              <div class="flex flex-wrap items-center gap-1">
                 ${item.isCard ? `
-                  <button type="button" data-card-month-edit-due="${item.cardId}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center gap-1">
-                    <i class="fa-regular fa-calendar text-[10px]"></i> Fecha venc.
+                  <button type="button" data-card-month-edit-due="${item.cardId}" class="px-2 py-0.5 rounded-md bg-cream-100 dark:bg-slate-800 text-[10px] font-semibold flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-[9px]"></i> Fecha venc.
                   </button>
-                  <button type="button" data-card-month-go-tab="tarjetas" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-credit-card text-[10px]"></i> Ver consumos
+                  <button type="button" data-card-month-go-tab="tarjetas" class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-credit-card text-[9px]"></i> Ver consumos
                   </button>
                 ` : `
                   ${item.account && item.account !== 'X' ? `
-                    <button type="button" data-own-copy="${item.account}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 hover:bg-cream-200 dark:hover:bg-slate-700 text-[11px] font-semibold flex items-center gap-1">
-                      <i class="fa-regular fa-copy"></i> Copiar
+                    <button type="button" data-own-copy="${item.account}" class="px-2 py-0.5 rounded-md bg-cream-100 dark:bg-slate-800 hover:bg-cream-200 dark:hover:bg-slate-700 text-[10px] font-semibold flex items-center gap-1">
+                      <i class="fa-regular fa-copy text-[9px]"></i> Copiar
                     </button>` : ''}
                   ${item.url ? `
-                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1">
-                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ir a pagar
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[10px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i> Ir a pagar
                     </a>` : ''}
                   ${isNaftaItem(item) ? `
-                    <button type="button" data-own-nafta="${item.id}" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold flex items-center gap-1">
-                      <i class="fa-solid fa-gas-pump text-[10px]"></i> Cargas
+                    <button type="button" data-own-nafta="${item.id}" class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-gas-pump text-[9px]"></i> Cargas
                     </button>` : ''}
                   ${isSuperItem(item) ? `
-                    <button type="button" data-own-super="${item.id}" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-semibold flex items-center gap-1">
-                      <i class="fa-solid fa-cart-shopping text-[10px]"></i> Compras
+                    <button type="button" data-own-super="${item.id}" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-cart-shopping text-[9px]"></i> Compras
                     </button>` : ''}
-                  <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
-                    <i class="fa-solid fa-pen text-[10px]"></i>
+                  <button type="button" data-own-edit="${item.id}" class="px-2 py-0.5 rounded-md bg-cream-100 dark:bg-slate-800 text-[10px] font-semibold">
+                    <i class="fa-solid fa-pen text-[9px]"></i>
                   </button>
                 `}
               </div>
-              <select ${item.isCard ? `data-card-month-status="${item.cardId}"` : `data-own-status="${item.id}"`} class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(status)}">
+              <select ${item.isCard ? `data-card-month-status="${item.cardId}"` : `data-own-status="${item.id}"`} class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeClass(status)}">
                 <option value="Pendiente" ${status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
                 ${item.isCard ? '' : `<option value="Avisado" ${status === 'Avisado' ? 'selected' : ''}>Avisado</option>`}
                 <option value="Pagado" ${status === 'Pagado' ? 'selected' : ''}>Pagado</option>
@@ -2138,30 +2185,30 @@
         const isPaid = isCardPaid(c.id);
         const dueUrgency = getDueUrgencyBadge(dueDate, isPaid);
         return `
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${isPaid ? 'border-emerald-400 dark:border-emerald-600' : c.cardCls} p-3 flex flex-col justify-between gap-1.5">
+          <div class="rounded-2xl border-2 ${isPaid ? 'bg-emerald-100/80 dark:bg-emerald-950/60 border-emerald-500 dark:border-emerald-500 shadow-sm ring-1 ring-emerald-400/40' : `bg-white dark:bg-slate-900 ${c.cardCls}`} p-3 flex flex-col justify-between gap-1.5 transition">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold ${c.textCls}">${c.label}</span>
+              <span class="text-[11px] font-bold ${isPaid ? 'text-emerald-900 dark:text-emerald-200' : c.textCls}">${c.label}</span>
               ${c.autoDebit
-                ? `<i class="fa-solid ${isPaid ? 'fa-check text-emerald-600 dark:text-emerald-400' : `fa-bolt ${c.textCls}` } text-[9px]" title="Débito Automático"></i>`
-                : `<i class="fa-solid fa-hand-pointer text-[9px] ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}" title="Pago Manual"></i>`
+                ? `<i class="fa-solid ${isPaid ? 'fa-check text-emerald-700 dark:text-emerald-300' : `fa-bolt ${c.textCls}` } text-[9px]" title="Débito Automático"></i>`
+                : `<i class="fa-solid fa-hand-pointer text-[9px] ${isPaid ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-500'}" title="Pago Manual"></i>`
               }
             </div>
-            <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : c.textCls}">${fmtMoney(total)}</div>
+            <div class="text-sm font-extrabold ${isPaid ? 'text-emerald-800 dark:text-emerald-200' : c.textCls}">${fmtMoney(total)}</div>
             ${!c.autoDebit ? `
               <button type="button" data-toggle-card-paid="${c.id}" class="w-full py-1 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition ${
                 isPaid
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  ? 'bg-emerald-700 text-white hover:bg-emerald-800 shadow-xs'
                   : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 hover:opacity-85'
               }">
-                <i class="fa-solid ${isPaid ? 'fa-check' : 'fa-circle-check'} text-[9px]"></i>
-                ${isPaid ? 'Pagada' : 'Marcar pagada'}
+                <i class="fa-solid ${isPaid ? 'fa-check-double' : 'fa-circle-check'} text-[9px]"></i>
+                ${isPaid ? 'PAGADA' : 'Marcar pagada'}
               </button>
             ` : (isPaid
-              ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-check"></i> Pagada (débito auto)</span>`
+              ? `<span class="inline-flex items-center justify-center gap-1 w-full py-1 px-2 rounded-lg bg-emerald-700 text-white text-[10px] font-bold shadow-xs"><i class="fa-solid fa-check-double text-[9px]"></i> PAGADA (débito)</span>`
               : `<span class="text-[9px] font-semibold text-slate-400"><i class="fa-solid fa-bolt mr-0.5"></i> Débito automático</span>`
             )}
             ${dueUrgency ? `<div class="mt-0.5">${dueUrgency}</div>` : ''}
-            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:opacity-80 transition" title="Editar cierre y vencimiento">
+            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 ${isPaid ? 'text-emerald-900/75 dark:text-emerald-200/75' : 'text-cream-800/70 dark:text-slate-400'} hover:opacity-80 transition" title="Editar cierre y vencimiento">
               <span class="flex flex-col leading-tight">
                 <span>${closeDate ? `<i class="fa-regular fa-clock mr-1"></i>Cierra ${formatShortDate(closeDate)}` : '<i class="fa-regular fa-clock mr-1"></i>Cargar cierre'}</span>
                 <span>${dueDate ? `<i class="fa-regular fa-calendar mr-1"></i>Vence ${formatShortDate(dueDate)}` : '<i class="fa-regular fa-calendar-plus mr-1"></i>Cargar venc.'}</span>
@@ -2246,7 +2293,7 @@
         return `
           <div class="rounded-xl border px-3 py-2 space-y-1.5 transition ${
             isPurchasePaid
-              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-700'
+              ? 'bg-emerald-100/70 dark:bg-emerald-950/55 border-emerald-500 dark:border-emerald-600'
               : (isRefund
                   ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/80'
                   : `bg-white dark:bg-slate-900 ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'}`)
