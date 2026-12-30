@@ -160,6 +160,10 @@
             <i class="fa-solid fa-gas-pump"></i>
             <span class="hidden sm:inline">NAFTA</span>
           </button>
+          <button id="quickSuperBtn" type="button" title="Cargar SUPERMERCADO rápido" class="h-10 px-3 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:opacity-85 text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span class="hidden sm:inline">SUPER</span>
+          </button>
           <div class="flex items-center bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 rounded-xl p-1">
             <button id="prevMonthBtn" class="w-8 h-8 rounded-lg hover:bg-cream-100 dark:hover:bg-slate-800 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-left"></i></button>
             <span id="activeMonthLabel" class="px-3 text-xs sm:text-sm font-bold min-w-[125px] text-center">Diciembre 2026</span>
@@ -635,6 +639,7 @@
           { id: 'o27', name: 'OFFICE', category: 'Streaming', account: 'X ¿ASTRO?', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: 'Medio: X ¿ASTRO?' },
           { id: 'o28', name: 'NAFTA', category: 'Celular & Nafta', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o29', name: 'TUENTI GUS Y SOLE', category: 'Celular & Nafta', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.tuenti.com.ar/', credUser: '', credNote: '' },
+          { id: 'o30', name: 'SUPERMERCADO', category: 'Casa & Servicios', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
         ],
         ebbeItems: [
           { id: 'e1', name: 'AGUA Roxana', account: '059-3133456-000-8', amount: 0, dueDate: '', autoDebit: false, status: 'Pendiente', url: 'https://www.aysam.com.ar/', credNote: '' },
@@ -689,7 +694,7 @@
       if (!iso) return '';
       const parts = iso.split('-');
       if (parts.length !== 3) return iso;
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
     }
 
     function getCardDates(cardId) {
@@ -709,94 +714,123 @@
       return item.id === 'o28' || /NAFTA|COMBUSTIBLE|YPF|SHELL|AXION|GNC/.test(name);
     }
 
-    function openNaftaLoadsModal(itemId) {
-      const item = (state.ownItems || []).find(x => x.id === itemId);
+    function isSuperItem(item) {
+      if (!item || item.isCard) return false;
+      const name = String(item.name || '').toUpperCase();
+      return item.id === 'o30' || /SUPERMERCADO|SUPER\b|CHANGO|CARREFOUR|COTO|JUMBO|VEA|DISCO|ATOMO/.test(name);
+    }
+
+    function ensureSuperItem() {
+      if (!Array.isArray(state.ownItems)) state.ownItems = [];
+      let item = state.ownItems.find(x => isSuperItem(x));
+      if (!item) {
+        item = {
+          id: 'o30',
+          name: 'SUPERMERCADO',
+          category: (state.categories && state.categories.includes('Casa & Servicios')) ? 'Casa & Servicios' : (state.categories?.[0] || 'Otros'),
+          account: '',
+          frequency: 'Mensual',
+          amount: 0,
+          dueDate: '',
+          autoDebit: false,
+          paid: false,
+          status: 'Pendiente',
+          url: '',
+          credUser: '',
+          credNote: ''
+        };
+        state.ownItems.push(item);
+        saveState();
+      }
+      return item;
+    }
+
+    function openSuperLoadsModal(itemId) {
+      const item = (itemId ? (state.ownItems || []).find(x => x.id === itemId) : null) || ensureSuperItem();
       if (!item) return;
       const monthKey = getMonthKey();
       const rec = getOwnRecord(item, monthKey);
-      const loads = Array.isArray(rec.naftaLoads)
-        ? rec.naftaLoads.map(l => ({ amount: l?.amount || '', liters: l?.liters || '', date: l?.date || '' }))
+      let purchases = Array.isArray(rec.superPurchases)
+        ? rec.superPurchases.map(p => ({ id: p.id || uid('sp'), store: p.store || '', date: p.date || '', amount: Number(p.amount) || 0 }))
         : [];
-      while (loads.length < 4) loads.push({ amount: '', liters: '', date: '' });
 
-      const calcTotal = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.amount) || 0), 0);
-      const calcLiters = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.liters) || 0), 0);
-      const fmtLiters = (v) => `${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString('es-AR')} L`;
+      const calcTotal = () => purchases.reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
-      const rowsHtml = [0, 1, 2, 3].map(idx => {
-        const amt = loads[idx] ? (loads[idx].amount || '') : '';
-        const lit = loads[idx] ? (loads[idx].liters || '') : '';
-        const dt = loads[idx] ? (loads[idx].date || '') : '';
-        return '<div class="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr_auto] items-center gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">'
-          + '<span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 w-16">Carga ' + (idx + 1) + '</span>'
-          + '<div class="relative">'
-          + '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>'
-          + '<input type="number" inputmode="decimal" data-nafta-amt="' + idx + '" value="' + amt + '" placeholder="0" class="w-full pl-6 pr-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />'
-          + '</div>'
-          + '<div class="relative">'
-          + '<input type="number" step="0.01" inputmode="decimal" data-nafta-liters="' + idx + '" value="' + lit + '" placeholder="0" class="w-full pl-2.5 pr-6 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />'
-          + '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">L</span>'
-          + '</div>'
-          + '<input type="date" data-nafta-date="' + idx + '" value="' + dt + '" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-[11px]" />'
-          + '</div>';
-      }).join('');
+      const renderRows = () => {
+        if (purchases.length === 0) {
+          return '<div class="text-center text-xs text-slate-400 py-4">Sin compras cargadas este mes.</div>';
+        }
+        return purchases.map(p => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${escapeHtml(p.store || 'Comercio')}</div>
+              <div class="text-[10px] text-slate-400">${p.date ? formatShortDate(p.date) : 'Sin fecha'}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-extrabold text-emerald-600 dark:text-emerald-400">${fmtMoney(p.amount)}</span>
+              <button type="button" data-del-super="${p.id}" class="text-rose-500 hover:opacity-75" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `).join('');
+      };
 
-      const bodyHtml = '<form id="naftaLoadsForm" class="space-y-3 text-xs sm:text-sm">'
-        + '<p class="text-[11px] text-cream-800/70 dark:text-slate-400">Cargá hasta 4 valores parciales del mes con sus litros. El total se actualiza automáticamente en <strong>' + escapeHtml(item.name) + '</strong>.</p>'
-        + '<div class="space-y-2.5">' + rowsHtml + '</div>'
-        + '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cream-200 dark:border-slate-800">'
-        + '<span class="text-xs font-semibold text-cream-800/70 dark:text-slate-400">Total del mes:</span>'
-        + '<div class="flex items-center gap-3">'
-        + '<span id="naftaLoadsLitersTotal" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300">' + fmtLiters(calcLiters()) + '</span>'
-        + '<span id="naftaLoadsTotal" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">' + fmtMoney(calcTotal()) + '</span>'
-        + '</div>'
-        + '</div>'
-        + '<div class="flex justify-end gap-2 pt-1">'
-        + '<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>'
-        + '<button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Guardar cargas</button>'
-        + '</div>'
-        + '</form>';
+      const todayIso = `${state.activeYear}-${String(state.activeMonth + 1).padStart(2, '0')}-${String(Math.min(new Date().getDate(), new Date(state.activeYear, state.activeMonth + 1, 0).getDate())).padStart(2, '0')}`;
 
-      openModal('Cargas de NAFTA — ' + MONTH_NAMES[state.activeMonth], bodyHtml, () => {
-        const updateTotals = () => {
-          const el = document.getElementById('naftaLoadsTotal');
-          if (el) el.textContent = fmtMoney(calcTotal());
-          const litEl = document.getElementById('naftaLoadsLitersTotal');
-          if (litEl) litEl.textContent = fmtLiters(calcLiters());
-        };
-        document.querySelectorAll('[data-nafta-amt]').forEach(inp => {
-          inp.addEventListener('input', () => {
-            const idx = Number(inp.dataset.naftaAmt);
-            loads[idx] = { amount: Number(inp.value) || 0, liters: Number(loads[idx]?.liters) || 0, date: loads[idx]?.date || '' };
-            updateTotals();
-          });
-        });
-        document.querySelectorAll('[data-nafta-liters]').forEach(inp => {
-          inp.addEventListener('input', () => {
-            const idx = Number(inp.dataset.naftaLiters);
-            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, liters: Number(inp.value) || 0, date: loads[idx]?.date || '' };
-            updateTotals();
-          });
-        });
-        document.querySelectorAll('[data-nafta-date]').forEach(inp => {
-          inp.addEventListener('change', () => {
-            const idx = Number(inp.dataset.naftaDate);
-            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, liters: Number(loads[idx]?.liters) || 0, date: inp.value || '' };
-          });
-        });
-        document.getElementById('naftaLoadsForm').addEventListener('submit', e => {
-          e.preventDefault();
-          const cleaned = loads.slice(0, 4).map(l => ({
-            amount: Number(l?.amount) || 0,
-            liters: Number(l?.liters) || 0,
-            date: l?.date || ''
-          }));
-          const sum = cleaned.reduce((s, l) => s + l.amount, 0);
-          setOwnRecord(item, { naftaLoads: cleaned, amount: sum }, monthKey);
+      const bodyHtml = `
+        <div class="space-y-3 text-xs sm:text-sm">
+          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Agregá cada compra del mes (comercio, día y gasto). El total se actualiza solo en <strong>${escapeHtml(item.name)}</strong>.</p>
+          <form id="superAddForm" class="grid grid-cols-1 sm:grid-cols-[1fr_auto_110px_auto] gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+            <input name="store" required placeholder="Comercio (ej. Átomo, Carrefour...)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs" />
+            <input name="date" type="date" value="${todayIso}" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs" />
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
+              <input name="amount" required type="number" min="0" inputmode="decimal" placeholder="0" class="w-full pl-6 pr-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs font-bold text-right" />
+            </div>
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">+</button>
+          </form>
+          <div id="superListBox" class="space-y-2 max-h-60 overflow-y-auto">${renderRows()}</div>
+          <div class="flex items-center justify-between pt-2 border-t border-cream-200 dark:border-slate-800">
+            <span class="text-xs font-semibold text-cream-800/70 dark:text-slate-400">Total del mes:</span>
+            <span id="superTotalEl" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">${fmtMoney(calcTotal())}</span>
+          </div>
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Listo</button>
+          </div>
+        </div>
+      `;
+
+      openModal('Compras de SUPERMERCADO — ' + MONTH_NAMES[state.activeMonth], bodyHtml, () => {
+        const persist = () => {
+          const sum = calcTotal();
+          setOwnRecord(item, { superPurchases: purchases, amount: sum }, monthKey);
           saveState();
-          closeModal();
+          document.getElementById('superListBox').innerHTML = renderRows();
+          document.getElementById('superTotalEl').textContent = fmtMoney(sum);
+          bindDel();
           renderMesTab();
-          showToast('Cargas de NAFTA guardadas');
+        };
+        const bindDel = () => {
+          document.querySelectorAll('[data-del-super]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              purchases = purchases.filter(x => x.id !== btn.dataset.delSuper);
+              persist();
+            });
+          });
+        };
+        bindDel();
+        document.getElementById('superAddForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          purchases.push({
+            id: uid('sp'),
+            store: (fd.get('store') || '').trim(),
+            date: fd.get('date') || '',
+            amount: Number(fd.get('amount')) || 0
+          });
+          e.target.store.value = '';
+          e.target.amount.value = '';
+          persist();
+          showToast('Compra agregada');
         });
       });
     }
@@ -942,7 +976,8 @@
           amount: recAmount > 0 ? recAmount : estimatedAmount,
           dueDate: rec.dueDate || estimatedDueDate,
           overdueFromMonth: isPaid ? '' : overdueFromMonth,
-          naftaLoads: Array.isArray(rec.naftaLoads) ? rec.naftaLoads : []
+          naftaLoads: Array.isArray(rec.naftaLoads) ? rec.naftaLoads : [],
+          superPurchases: Array.isArray(rec.superPurchases) ? rec.superPurchases : []
         };
       }
       return {
@@ -951,7 +986,8 @@
         amount: estimatedAmount,
         dueDate: estimatedDueDate,
         overdueFromMonth,
-        naftaLoads: []
+        naftaLoads: [],
+        superPurchases: []
       };
     }
 
@@ -1618,7 +1654,7 @@
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
                     ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
-                    ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.isCard ? formatShortDate(item.dueDate) : item.dueDate}</span>` : ''}
+                    ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${formatShortDate(item.dueDate)}</span>` : ''}
                     <span>${item.frequency || 'Mensual'}</span>
                   </div>
                   ${isNaftaItem(item) ? (() => {
@@ -1628,6 +1664,15 @@
                     return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas${totalLitersText}</span>
                       ${loads.map((l, idx) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}${(Number(l?.liters) || 0) > 0 ? ` (${(Math.round(Number(l.liters) * 100) / 100).toLocaleString('es-AR')} L)` : ''}</span>`).join('')}
+                    </div>`;
+                  })() : ''}
+                  ${isSuperItem(item) ? (() => {
+                    const buys = Array.isArray(item.superPurchases) ? item.superPurchases : [];
+                    if (buys.length === 0) return '';
+                    return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300"><i class="fa-solid fa-cart-shopping mr-1"></i>${buys.length} compra${buys.length === 1 ? '' : 's'}</span>
+                      ${buys.slice(0, 4).map(b => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">${escapeHtml(b.store)}${b.date ? ` (${formatShortDate(b.date).slice(0,5)})` : ''}: ${fmtMoney(b.amount)}</span>`).join('')}
+                      ${buys.length > 4 ? `<span class="text-[10px] text-slate-400">+${buys.length - 4} más</span>` : ''}
                     </div>`;
                   })() : ''}
                 </div>
@@ -1664,6 +1709,10 @@
                   ${isNaftaItem(item) ? `
                     <button type="button" data-own-nafta="${item.id}" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold flex items-center gap-1">
                       <i class="fa-solid fa-gas-pump text-[10px]"></i> Cargas
+                    </button>` : ''}
+                  ${isSuperItem(item) ? `
+                    <button type="button" data-own-super="${item.id}" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-cart-shopping text-[10px]"></i> Compras
                     </button>` : ''}
                   <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
                     <i class="fa-solid fa-pen text-[10px]"></i>
@@ -1746,6 +1795,9 @@
       });
       listEl.querySelectorAll('[data-own-nafta]').forEach(btn => {
         btn.addEventListener('click', () => openNaftaLoadsModal(btn.dataset.ownNafta));
+      });
+      listEl.querySelectorAll('[data-own-super]').forEach(btn => {
+        btn.addEventListener('click', () => openSuperLoadsModal(btn.dataset.ownSuper));
       });
       listEl.querySelectorAll('[data-own-edit]').forEach(btn => {
         btn.addEventListener('click', () => openOwnItemModal(btn.dataset.ownEdit));
@@ -2326,7 +2378,7 @@
               </div>
               <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
                 ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : '<span>Sin padrón</span>'}
-                ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.dueDate}</span>` : ''}
+                ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${formatShortDate(item.dueDate)}</span>` : ''}
                 <span>${item.frequency || 'Mensual'}</span>
               </div>
             </div>
@@ -2727,20 +2779,9 @@
         }
         openNaftaLoadsModal(naftaItem.id);
       });
-      ['inputSueldoGus', 'inputSueldoSole', 'inputRemanenteGus', 'inputRemanenteSole'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('change', () => {
-          const map = {
-            inputSueldoGus: 'sueldoGus',
-            inputSueldoSole: 'sueldoSole',
-            inputRemanenteGus: 'remanenteGus',
-            inputRemanenteSole: 'remanenteSole'
-          };
-          state.incomes[map[id]] = Number(el.value) || 0;
-          saveState();
-          renderMesTab();
-        });
+      document.getElementById('quickSuperBtn').addEventListener('click', () => {
+        const superItem = ensureSuperItem();
+        openSuperLoadsModal(superItem.id);
       });
       document.getElementById('addExtraIncomeBtn').addEventListener('click', openExtrasModal);
       document.getElementById('viewExtraIncomeBtn').addEventListener('click', openExtrasModal);
