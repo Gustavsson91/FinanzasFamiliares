@@ -21,12 +21,12 @@
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             cream: {
-              50: '#EDE7F6',
-              100: '#E2D8F2',
-              200: '#D1C2E8',
-              300: '#B8A3D9',
-              800: '#4A3A63',
-              900: '#2B1F3E',
+              50: '#F5E6D3',
+              100: '#ECD5B8',
+              200: '#DFBF98',
+              300: '#CCA477',
+              800: '#4E2A5E',
+              900: '#2E143B',
             }
           }
         }
@@ -133,6 +133,14 @@
             <i class="fa-solid fa-trash-can text-sm"></i>
           </button>
         </div>
+      </div>
+
+      <!-- Next Due Countdown Banner -->
+      <div id="upcomingDueBanner" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3 sm:px-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cream-800/70 dark:text-slate-400 shrink-0">
+          <i class="fa-solid fa-bell text-orange-500"></i> Próximos vencimientos:
+        </div>
+        <div id="upcomingDueChips" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
       <!-- Incomes Section (collapsible with eye button) -->
@@ -442,12 +450,12 @@
       'Extraordinario'
     ];
     const CARDS = [
-      { id: 'sole_visa', holder: 'Sole', label: 'VISA Sole' },
-      { id: 'sole_mc', holder: 'Sole', label: 'Mastercard Sole' },
-      { id: 'sole_meli', holder: 'Sole', label: 'MeLi Sole' },
-      { id: 'gus_visa', holder: 'Gustavo', label: 'VISA Gus' },
-      { id: 'gus_mc', holder: 'Gustavo', label: 'Mastercard Gus' },
-      { id: 'gus_meli', holder: 'Gustavo', label: 'MeLi Gus' }
+      { id: 'sole_visa', holder: 'Sole', label: 'VISA Sole', badge: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300', bar: 'bg-sky-500', cardCls: 'border-sky-300 dark:border-sky-800/80', textCls: 'text-sky-600 dark:text-sky-400', chipActive: 'bg-sky-600 text-white border-sky-600' },
+      { id: 'sole_mc', holder: 'Sole', label: 'Mastercard Sole', badge: 'bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300', bar: 'bg-orange-500', cardCls: 'border-orange-300 dark:border-orange-800/80', textCls: 'text-orange-600 dark:text-orange-400', chipActive: 'bg-orange-600 text-white border-orange-600' },
+      { id: 'sole_meli', holder: 'Sole', label: 'MeLi Sole', badge: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300', bar: 'bg-amber-500', cardCls: 'border-amber-300 dark:border-amber-800/80', textCls: 'text-amber-600 dark:text-amber-400', chipActive: 'bg-amber-500 text-white border-amber-500' },
+      { id: 'gus_visa', holder: 'Gustavo', label: 'VISA Gus', badge: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300', bar: 'bg-violet-500', cardCls: 'border-violet-300 dark:border-violet-800/80', textCls: 'text-violet-600 dark:text-violet-400', chipActive: 'bg-violet-600 text-white border-violet-600' },
+      { id: 'gus_mc', holder: 'Gustavo', label: 'Mastercard Gus', badge: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300', bar: 'bg-rose-500', cardCls: 'border-rose-300 dark:border-rose-800/80', textCls: 'text-rose-600 dark:text-rose-400', chipActive: 'bg-rose-600 text-white border-rose-600' },
+      { id: 'gus_meli', holder: 'Gustavo', label: 'MeLi Gus', badge: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500', cardCls: 'border-emerald-300 dark:border-emerald-800/80', textCls: 'text-emerald-600 dark:text-emerald-400', chipActive: 'bg-emerald-600 text-white border-emerald-600' }
     ];
 
     function setSyncStatus(text, isOk = true) {
@@ -553,43 +561,64 @@
       // Si es mensual y no tiene fecha/monto cargados en este mes, proyectar desde el mes anterior más reciente
       let estimatedDueDate = '';
       let estimatedAmount = 0;
-      if (item.frequency === 'Mensual' && state.monthlyRecords) {
+      let overdueFromMonth = '';
+      if (state.monthlyRecords) {
         const [curY, curM] = monthKey.split('-').map(Number);
-        const prevDateKeys = Object.keys(state.monthlyRecords)
-          .filter(k => k < monthKey && state.monthlyRecords[k]?.own?.[item.id]?.dueDate)
+        // Verificar si quedó sin pagar en un mes anterior
+        const unpaidPrevKeys = Object.keys(state.monthlyRecords)
+          .filter(k => {
+            if (k >= monthKey) return false;
+            const prevRec = state.monthlyRecords[k]?.own?.[item.id];
+            if (!prevRec) return false;
+            const isPaid = prevRec.status === 'Pagado' || !!prevRec.paid;
+            return !isPaid && ((Number(prevRec.amount) || 0) > 0 || !!prevRec.dueDate);
+          })
           .sort()
           .reverse();
-        if (prevDateKeys.length > 0) {
-          const prevDue = state.monthlyRecords[prevDateKeys[0]].own[item.id].dueDate;
-          const parts = prevDue.split('-').map(Number);
-          if (parts.length === 3 && parts[2]) {
-            const maxDay = new Date(curY, curM, 0).getDate();
-            const day = Math.min(parts[2], maxDay);
-            estimatedDueDate = `${curY}-${String(curM).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          }
+        if (unpaidPrevKeys.length > 0) {
+          const [py, pm] = unpaidPrevKeys[0].split('-').map(Number);
+          overdueFromMonth = MONTH_NAMES[pm - 1] || unpaidPrevKeys[0];
         }
-        const prevAmountKeys = Object.keys(state.monthlyRecords)
-          .filter(k => k < monthKey && (Number(state.monthlyRecords[k]?.own?.[item.id]?.amount) || 0) > 0)
-          .sort()
-          .reverse();
-        if (prevAmountKeys.length > 0) {
-          estimatedAmount = Number(state.monthlyRecords[prevAmountKeys[0]].own[item.id].amount) || 0;
+        if (item.frequency === 'Mensual') {
+          const prevDateKeys = Object.keys(state.monthlyRecords)
+            .filter(k => k < monthKey && state.monthlyRecords[k]?.own?.[item.id]?.dueDate)
+            .sort()
+            .reverse();
+          if (prevDateKeys.length > 0) {
+            const prevDue = state.monthlyRecords[prevDateKeys[0]].own[item.id].dueDate;
+            const parts = prevDue.split('-').map(Number);
+            if (parts.length === 3 && parts[2]) {
+              const maxDay = new Date(curY, curM, 0).getDate();
+              const day = Math.min(parts[2], maxDay);
+              estimatedDueDate = `${curY}-${String(curM).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            }
+          }
+          const prevAmountKeys = Object.keys(state.monthlyRecords)
+            .filter(k => k < monthKey && (Number(state.monthlyRecords[k]?.own?.[item.id]?.amount) || 0) > 0)
+            .sort()
+            .reverse();
+          if (prevAmountKeys.length > 0) {
+            estimatedAmount = Number(state.monthlyRecords[prevAmountKeys[0]].own[item.id].amount) || 0;
+          }
         }
       }
       if (rec) {
         const recAmount = Number(rec.amount) || 0;
+        const isPaid = rec.status === 'Pagado' || !!rec.paid;
         return {
           status: rec.status || (rec.paid ? 'Pagado' : 'Pendiente'),
-          paid: rec.status === 'Pagado' || !!rec.paid,
+          paid: isPaid,
           amount: recAmount > 0 ? recAmount : estimatedAmount,
-          dueDate: rec.dueDate || estimatedDueDate
+          dueDate: rec.dueDate || estimatedDueDate,
+          overdueFromMonth: isPaid ? '' : overdueFromMonth
         };
       }
       return {
         status: 'Pendiente',
         paid: false,
         amount: estimatedAmount,
-        dueDate: estimatedDueDate
+        dueDate: estimatedDueDate,
+        overdueFromMonth
       };
     }
 
@@ -771,14 +800,18 @@
         case 'Avisado':
           return 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800';
         case 'Plata pedida':
-          return 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300 border-violet-300 dark:border-violet-800';
+          return 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800';
         default:
-          return 'bg-cream-100 dark:bg-slate-800 text-cream-800 dark:text-slate-300 border-cream-200 dark:border-slate-700';
+          return 'bg-yellow-100 dark:bg-yellow-950/70 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-800';
       }
     }
 
-    function getDueUrgencyBadge(dueDate, isPaid) {
-      if (!dueDate || isPaid) return '';
+    function getDueUrgencyBadge(dueDate, isPaid, overdueFromMonth = '') {
+      if (isPaid) return '';
+      if (overdueFromMonth) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i> Vencido (de ${overdueFromMonth})</span>`;
+      }
+      if (!dueDate) return '';
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const [y, m, d] = dueDate.split('-').map(Number);
@@ -791,9 +824,12 @@
       return '';
     }
 
-    function getCardColorClass(status, dueDate) {
+    function getCardColorClass(status, dueDate, overdueFromMonth = '') {
       if (status === 'Pagado') {
         return 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800/80';
+      }
+      if (overdueFromMonth) {
+        return 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80';
       }
       if (dueDate) {
         const today = new Date();
@@ -822,6 +858,9 @@
           const aPaid = a.status === 'Pagado' || !!a.paid;
           const bPaid = b.status === 'Pagado' || !!b.paid;
           if (aPaid !== bPaid) return aPaid ? 1 : -1;
+          const aOver = !aPaid && !!a.overdueFromMonth;
+          const bOver = !bPaid && !!b.overdueFromMonth;
+          if (aOver !== bOver) return aOver ? -1 : 1;
           const da = a.dueDate || '';
           const db = b.dueDate || '';
           if (!da && !db) return a.name.localeCompare(b.name);
@@ -942,6 +981,55 @@
       spEl.textContent = fmtMoney(saldoProyectado);
       spEl.className = `text-base sm:text-lg font-extrabold mt-1 ${saldoProyectado < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
 
+      // Upcoming 2 due dates banner
+      const upcomingBanner = document.getElementById('upcomingDueBanner');
+      const upcomingChips = document.getElementById('upcomingDueChips');
+      if (upcomingBanner && upcomingChips) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const upcoming = items
+          .filter(i => !(i.status === 'Pagado' || i.paid) && i.dueDate)
+          .map(i => {
+            const [y, m, d] = i.dueDate.split('-').map(Number);
+            if (!y || !m || !d) return null;
+            const due = new Date(y, m - 1, d);
+            const diffDays = Math.round((due - today) / 86400000);
+            return { name: i.name, dueDate: i.dueDate, diffDays, d, m };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.diffDays - b.diffDays)
+          .slice(0, 2);
+
+        if (upcoming.length === 0) {
+          upcomingBanner.classList.add('hidden');
+        } else {
+          upcomingBanner.classList.remove('hidden');
+          upcomingChips.innerHTML = upcoming.map(u => {
+            let badgeText = `En ${u.diffDays} días`;
+            let badgeCls = 'bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200 border-cream-200 dark:border-slate-700';
+            if (u.diffDays < 0) {
+              badgeText = `Vencido (${Math.abs(u.diffDays)}d)`;
+              badgeCls = 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800';
+            } else if (u.diffDays === 0) {
+              badgeText = 'Vence hoy';
+              badgeCls = 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-800';
+            } else if (u.diffDays === 1) {
+              badgeText = 'Mañana';
+              badgeCls = 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-800';
+            } else if (u.diffDays <= 3) {
+              badgeCls = 'bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-800';
+            }
+            return `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${badgeCls}">
+                <span class="font-bold">${u.name}</span>
+                <span class="opacity-75">${String(u.d).padStart(2, '0')}/${String(u.m).padStart(2, '0')}</span>
+                <span class="font-extrabold">• ${badgeText}</span>
+              </span>
+            `;
+          }).join('');
+        }
+      }
+
       // Filter chips
       const categories = state.categories || DEFAULT_CATEGORIES;
       const filters = ['Todos', 'No pagados', 'Pagado', ...categories];
@@ -986,7 +1074,7 @@
         const status = item.status || (item.paid ? 'Pagado' : 'Pendiente');
         const isPaid = status === 'Pagado';
         return `
-          <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${getCardColorClass(status, item.dueDate)}">
+          <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-start gap-2.5 min-w-0 flex-1">
                 <input type="checkbox" data-own-check="${item.id}" ${isPaid ? 'checked' : ''} class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
@@ -995,7 +1083,7 @@
                     <span class="font-bold text-sm ${isPaid ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60' : ''}">${item.name}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300">${item.category}</span>
                     ${item.autoDebit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : ''}
-                    ${getDueUrgencyBadge(item.dueDate, isPaid)}
+                    ${getDueUrgencyBadge(item.dueDate, isPaid, item.overdueFromMonth)}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
                     ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
@@ -1285,7 +1373,7 @@
 
       document.getElementById('cardSpecificFilters').innerHTML = [
         `<button data-card="Todas" class="card-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${cardSpecificFilter === 'Todas' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-cream-200 dark:border-slate-800'}">Todas</button>`,
-        ...visibleCards.map(c => `<button data-card="${c.id}" class="card-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${cardSpecificFilter === c.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-cream-200 dark:border-slate-800'}">${c.label}</button>`)
+        ...visibleCards.map(c => `<button data-card="${c.id}" class="card-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${cardSpecificFilter === c.id ? c.chipActive : 'bg-white dark:bg-slate-900 border-cream-200 dark:border-slate-800'}">${c.label}</button>`)
       ].join('');
 
       document.querySelectorAll('.card-chip').forEach(btn => {
@@ -1309,13 +1397,13 @@
         const dueDay = (state.cardDueDays && state.cardDueDays[c.id]) || '';
         const closeDay = (state.cardCloseDays && state.cardCloseDays[c.id]) || '';
         return `
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3 flex flex-col justify-between gap-1.5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${c.cardCls} p-3 flex flex-col justify-between gap-1.5">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold">${c.label}</span>
-              <i class="fa-solid fa-bolt text-[9px] text-indigo-500" title="Débito Automático"></i>
+              <span class="text-[11px] font-bold ${c.textCls}">${c.label}</span>
+              <i class="fa-solid fa-bolt text-[9px] ${c.textCls}" title="Débito Automático"></i>
             </div>
-            <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">${fmtMoney(total)}</div>
-            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition" title="Editar cierre y vencimiento">
+            <div class="text-sm font-extrabold ${c.textCls}">${fmtMoney(total)}</div>
+            <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:opacity-80 transition" title="Editar cierre y vencimiento">
               <span class="flex flex-col leading-tight">
                 <span>${closeDay ? `<i class="fa-regular fa-clock mr-1"></i>Cierra día ${closeDay}` : '<i class="fa-regular fa-clock mr-1"></i>Cargar cierre'}</span>
                 <span>${dueDay ? `<i class="fa-regular fa-calendar mr-1"></i>Vence día ${dueDay}` : '<i class="fa-regular fa-calendar-plus mr-1"></i>Cargar venc.'}</span>
@@ -1379,27 +1467,33 @@
               ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
               : (curCuota > p.totalInstallments ? 'Finalizado' : `Cuota ${curCuota} de ${p.totalInstallments}`));
         return `
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3.5 space-y-2">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border ${card ? card.cardCls : 'border-cream-200 dark:border-slate-800'} p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="font-bold text-sm">${p.desc}</div>
                 <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">${card ? card.label : ''}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${card ? card.badge : 'bg-indigo-100 text-indigo-700'}">${card ? card.label : ''}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800">${badgeText}</span>
                 </div>
               </div>
               <div class="text-right">
-                <div class="font-extrabold text-sm text-indigo-600 dark:text-indigo-400">${fmtMoney(p.installmentAmount)}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
-                <button data-del-purchase="${p.id}" class="text-[11px] text-rose-500 hover:underline mt-0.5">Eliminar</button>
+                <div class="font-extrabold text-sm ${card ? card.textCls : 'text-indigo-600 dark:text-indigo-400'}">${fmtMoney(p.installmentAmount)}<span class="text-[10px] font-normal text-slate-400">/mes</span></div>
+                <div class="flex items-center justify-end gap-2 mt-0.5">
+                  <button data-edit-purchase="${p.id}" class="text-[11px] font-semibold text-cream-800/80 dark:text-slate-300 hover:underline"><i class="fa-solid fa-pen text-[9px] mr-0.5"></i>Editar</button>
+                  <button data-del-purchase="${p.id}" class="text-[11px] text-rose-500 hover:underline">Eliminar</button>
+                </div>
               </div>
             </div>
             <div class="h-1.5 rounded-full bg-cream-100 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full bg-indigo-500 rounded-full transition-all" style="width:${pct}%"></div>
+              <div class="h-full ${card ? card.bar : 'bg-indigo-500'} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
 
+      listEl.querySelectorAll('[data-edit-purchase]').forEach(btn => {
+        btn.addEventListener('click', () => openAddCardPurchaseModal(btn.dataset.editPurchase));
+      });
       listEl.querySelectorAll('[data-del-purchase]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.cardPurchases = state.cardPurchases.filter(p => p.id !== btn.dataset.delPurchase);
@@ -1409,90 +1503,58 @@
         });
       });
     }
-
-    function openCardDueModal(cardId) {
-      const card = CARDS.find(c => c.id === cardId);
-      if (!card) return;
-      const currentDue = (state.cardDueDays && state.cardDueDays[cardId]) || '';
-      const currentClose = (state.cardCloseDays && state.cardCloseDays[cardId]) || '';
-      openModal(`Fechas: ${card.label}`, `
-        <form id="cardDueForm" class="space-y-3 text-xs sm:text-sm">
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Día de cierre (1 a 31)</span>
-              <input name="closeDay" type="number" min="1" max="31" inputmode="numeric" value="${currentClose}" placeholder="Ej. 28" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-            </label>
-            <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Día de vencimiento (1 a 31)</span>
-              <input name="dueDay" type="number" min="1" max="31" inputmode="numeric" value="${currentDue}" placeholder="Ej. 10" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
-            </label>
-          </div>
-          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Dejalos vacíos si querés quitar alguna fecha.</p>
-          <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Guardar</button>
-          </div>
-        </form>
-      `, () => {
-        document.getElementById('cardDueForm').addEventListener('submit', e => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          const closeVal = fd.get('closeDay').trim();
-          const dueVal = fd.get('dueDay').trim();
-          if (!state.cardCloseDays) state.cardCloseDays = {};
-          if (!state.cardDueDays) state.cardDueDays = {};
-          state.cardCloseDays[cardId] = closeVal;
-          state.cardDueDays[cardId] = dueVal;
-          saveState();
-          closeModal();
-          renderTarjetasTab();
-          showToast('Fechas de tarjeta guardadas');
-        });
-      });
-    }
-
-    function openAddCardPurchaseModal() {
-      openModal('Agregar consumo / débito en tarjeta', `
+    function openAddCardPurchaseModal(editId = null) {
+      const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
+      const item = existing || {
+        desc: '',
+        cardId: CARDS[0].id,
+        installmentAmount: '',
+        isRecurring: false,
+        totalInstallments: 3,
+        startMonth: state.activeMonth,
+        startYear: state.activeYear
+      };
+      openModal(existing ? `Editar: ${item.desc}` : 'Agregar consumo / débito en tarjeta', `
         <form id="purchaseForm" class="space-y-3 text-xs sm:text-sm">
           <label class="block">
             <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
-            <input name="desc" required placeholder="Ej. Zapatillas, Netflix, Seguro..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            <input name="desc" required value="${item.desc}" placeholder="Ej. Zapatillas, Netflix, Seguro..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
           </label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Tarjeta</span>
               <select name="cardId" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
-                ${CARDS.map(c => `<option value="${c.id}">${c.label}</option>`).join('')}
+                ${CARDS.map(c => `<option value="${c.id}" ${item.cardId === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
               </select>
             </label>
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Monto mensual / cuota ($) *</span>
-              <input name="installmentAmount" required type="number" inputmode="decimal" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+              <input name="installmentAmount" required type="number" inputmode="decimal" value="${item.installmentAmount || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
           </div>
           <label class="flex items-center gap-2 pt-1 cursor-pointer">
-            <input id="purchaseRecurringChk" name="isRecurring" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            <input id="purchaseRecurringChk" name="isRecurring" type="checkbox" ${item.isRecurring ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 rounded" />
             <span class="font-medium">Es débito automático mensual (se repite todos los meses)</span>
           </label>
           <div class="grid grid-cols-3 gap-2.5">
-            <label id="purchaseInstallmentsWrap" class="block">
+            <label id="purchaseInstallmentsWrap" class="block ${item.isRecurring ? 'opacity-40' : ''}">
               <span class="text-[11px] font-semibold text-slate-400">Cuotas (1-24)</span>
-              <input id="purchaseInstallmentsInput" name="totalInstallments" required type="number" min="1" max="24" value="3" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+              <input id="purchaseInstallmentsInput" name="totalInstallments" ${item.isRecurring ? 'disabled' : 'required'} type="number" min="1" max="24" value="${item.totalInstallments || 3}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Mes de inicio</span>
               <select name="startMonth" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
-                ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${idx === state.activeMonth ? 'selected' : ''}>${m}</option>`).join('')}
+                ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${idx === item.startMonth ? 'selected' : ''}>${m}</option>`).join('')}
               </select>
             </label>
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Año</span>
-              <input name="startYear" required type="number" value="${state.activeYear}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+              <input name="startYear" required type="number" value="${item.startYear}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
           </div>
           <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Guardar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">${existing ? 'Guardar cambios' : 'Guardar'}</button>
           </div>
         </form>
       `, () => {
@@ -1509,8 +1571,7 @@
           e.preventDefault();
           const fd = new FormData(e.target);
           const isRecurring = chk.checked;
-          state.cardPurchases.push({
-            id: uid('p'),
+          const data = {
             desc: fd.get('desc').trim(),
             cardId: fd.get('cardId'),
             installmentAmount: Number(fd.get('installmentAmount')) || 0,
@@ -1518,11 +1579,16 @@
             totalInstallments: isRecurring ? 0 : Math.max(1, Math.min(24, Number(fd.get('totalInstallments')) || 1)),
             startMonth: Number(fd.get('startMonth')),
             startYear: Number(fd.get('startYear'))
-          });
+          };
+          if (existing) {
+            Object.assign(existing, data);
+          } else {
+            state.cardPurchases.push({ id: uid('p'), ...data });
+          }
           saveState();
           closeModal();
           renderTarjetasTab();
-          showToast(isRecurring ? 'Débito mensual agregado' : 'Consumo agregado');
+          showToast(existing ? 'Consumo actualizado' : (isRecurring ? 'Débito mensual agregado' : 'Consumo agregado'));
         });
       });
     }
