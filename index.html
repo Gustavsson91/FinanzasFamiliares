@@ -149,6 +149,21 @@
         <div id="upcomingDueChips" class="flex flex-wrap items-center gap-2"></div>
       </div>
 
+      <!-- Observaciones Importantes Banner -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+            <h3 class="font-bold text-xs sm:text-sm">Observaciones importantes</h3>
+            <span id="notesCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300">0</span>
+          </div>
+          <button id="addNoteBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] font-bold hover:opacity-85 transition flex items-center gap-1">
+            <i class="fa-solid fa-plus text-[10px]"></i> Agregar nota
+          </button>
+        </div>
+        <div id="importantNotesList" class="flex flex-wrap gap-2"></div>
+      </div>
+
       <!-- Incomes Section (collapsible with eye button) -->
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -439,7 +454,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const stateDocRef = doc(db, "finanzas", "gus_sole");
-    const FCM_VAPID_KEY = "BFfkaN9eOqFL2sXmqFQHdy9vcLJKWZ9cG-jtM1jn196FCDMlkp0S3809TxbiW-3NQsnwkSBCczYoxrrIoL75wzA"; // Project Settings -> Cloud Messaging -> Web Push certificates
+    const FCM_VAPID_KEY = "BFfkaN9eOqFL2sXmqFQHdy9vcLJKWZ9cG-jtM1jn196FCDMlkp0S3809TxbiW-3NQsnwkSBCczYoxrrIoL75wzA";
     let fcmMessaging = null;
 
     let currentUser = null;
@@ -490,7 +505,7 @@
       const now = new Date();
       return {
         theme: 'dark',
-        activeMonth: now.getMonth(), // 0-11
+        activeMonth: now.getMonth(),
         activeYear: now.getFullYear(),
         hideIncomes: false,
         categories: [...DEFAULT_CATEGORIES],
@@ -499,10 +514,9 @@
           sueldoSole: 0,
           remanenteGus: 0,
           remanenteSole: 0,
-          extras: [] // { id, desc, amount }
+          extras: []
         },
         ownItems: [
-          // Casa & Servicios
           { id: 'o1', name: 'ALQUILER', category: 'Casa & Servicios', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o2', name: 'IMP ALQUILER', category: 'Casa & Servicios', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o3', name: 'EXPENSAS', category: 'Casa & Servicios', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
@@ -516,7 +530,6 @@
           { id: 'o11', name: 'MUNI DEPTO', category: 'Casa & Servicios', account: '209037785000.', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o12', name: 'MUNI LUJAN', category: 'Casa & Servicios', account: '12570', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o13', name: 'FLOW', category: 'Casa & Servicios', account: '5626449', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: 'https://www.personal.com.ar/', credUser: '', credNote: '' },
-          // Impuestos propios
           { id: 'o14', name: 'SEGURO AUTO', category: 'Impuestos', account: 'X', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o15', name: 'ATM AUTO', category: 'Impuestos', account: 'GOL TREND', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.atm.mendoza.gov.ar/', credUser: '', credNote: '' },
           { id: 'o16', name: 'ATM VALLE SOL', category: 'Impuestos', account: '06-14109-7', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.atm.mendoza.gov.ar/', credUser: '', credNote: '' },
@@ -524,7 +537,6 @@
           { id: 'o18', name: 'ATM AMISTAD', category: 'Impuestos', account: '04-107922-4', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.atm.mendoza.gov.ar/', credUser: '', credNote: '' },
           { id: 'o19', name: 'MUNI AMISTAD', category: 'Impuestos', account: '120.183', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o20', name: 'IRRIGACION', category: 'Impuestos', account: '1839-0215', frequency: 'Bimestral', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.irrigacion.gov.ar/', credUser: '', credNote: '' },
-          // Streaming y Nube
           { id: 'o21', name: 'HBO MAX+PARAM', category: 'Streaming', account: 'ML DCREDIT', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: '', credUser: '', credNote: 'Medio: ML DCREDIT' },
           { id: 'o22', name: 'PRIME VIDEO', category: 'Streaming', account: 'ML DCREDIT', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: '', credUser: '', credNote: 'Medio: ML DCREDIT' },
           { id: 'o23', name: 'NETFLIX', category: 'Streaming', account: 'ML DCREDIT', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: '', credUser: '', credNote: 'Medio: ML DCREDIT' },
@@ -532,7 +544,6 @@
           { id: 'o25', name: 'YOUTUBE - ITAU', category: 'Streaming', account: 'RIPIO GUS', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: '', credUser: '', credNote: 'Medio: RIPIO GUS' },
           { id: 'o26', name: 'GOOGLE ONE', category: 'Streaming', account: 'RIPIO GUS', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: true, paid: false, url: '', credUser: '', credNote: 'Medio: RIPIO GUS' },
           { id: 'o27', name: 'OFFICE', category: 'Streaming', account: 'X ¿ASTRO?', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: 'Medio: X ¿ASTRO?' },
-          // Celular y Nafta
           { id: 'o28', name: 'NAFTA', category: 'Celular & Nafta', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: '', credUser: '', credNote: '' },
           { id: 'o29', name: 'TUENTI GUS Y SOLE', category: 'Celular & Nafta', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, paid: false, url: 'https://www.tuenti.com.ar/', credUser: '', credNote: '' },
         ],
@@ -551,26 +562,17 @@
           { id: 'e12', name: 'SUPERCANAL EBE', account: '5111476', amount: 0, dueDate: '', autoDebit: false, status: 'Pendiente', url: '', credNote: '' },
         ],
         cardDueDays: {
-          sole_visa: '',
-          sole_mc: '',
-          sole_meli: '',
-          gus_visa: '',
-          gus_mc: '',
-          gus_meli: ''
+          sole_visa: '', sole_mc: '', sole_meli: '', gus_visa: '', gus_mc: '', gus_meli: ''
         },
         cardCloseDays: {
-          sole_visa: '',
-          sole_mc: '',
-          sole_meli: '',
-          gus_visa: '',
-          gus_mc: '',
-          gus_meli: ''
+          sole_visa: '', sole_mc: '', sole_meli: '', gus_visa: '', gus_mc: '', gus_meli: ''
         },
-        cardDatesByMonth: {}, // { "YYYY-MM": { [cardId]: { closeDay, dueDay } } }
-        cardDates: {}, // { [cardId]: { closeDate: "YYYY-MM-DD", dueDate: "YYYY-MM-DD" } }
-        cardPaidByMonth: {}, // { "YYYY-MM": { [cardId]: boolean } }
-        cardPurchases: [], // { id, desc, cardId, installmentAmount, totalInstallments, startMonth, startYear }
-        monthlyRecords: {} // { "YYYY-MM": { own: { [id]: { status, paid, amount, dueDate } } } }
+        cardDatesByMonth: {},
+        cardDates: {},
+        cardPaidByMonth: {},
+        cardPurchases: [],
+        importantNotes: [],
+        monthlyRecords: {}
       };
     }
 
@@ -585,11 +587,7 @@
     function getCardMonthDates(cardId, monthKey = getMonthKey()) {
       const mObj = state.cardDatesByMonth && state.cardDatesByMonth[monthKey] && state.cardDatesByMonth[monthKey][cardId];
       if (mObj) {
-        return {
-          closeDay: mObj.closeDay || '',
-          dueDay: mObj.dueDay || '',
-          isCustom: true
-        };
+        return { closeDay: mObj.closeDay || '', dueDay: mObj.dueDay || '', isCustom: true };
       }
       return {
         closeDay: (state.cardCloseDays && state.cardCloseDays[cardId]) || '',
@@ -607,21 +605,186 @@
 
     function getCardDates(cardId) {
       const d = (state.cardDates && state.cardDates[cardId]) || {};
-      return {
-        closeDate: d.closeDate || '',
-        dueDate: d.dueDate || ''
+      return { closeDate: d.closeDate || '', dueDate: d.dueDate || '' };
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function isNaftaItem(item) {
+      if (!item || item.isCard) return false;
+      const name = String(item.name || '').toUpperCase();
+      return item.id === 'o28' || /NAFTA|COMBUSTIBLE|YPF|SHELL|AXION|GNC/.test(name);
+    }
+
+    function openNaftaLoadsModal(itemId) {
+      const item = (state.ownItems || []).find(x => x.id === itemId);
+      if (!item) return;
+      const monthKey = getMonthKey();
+      const rec = getOwnRecord(item, monthKey);
+      const loads = Array.isArray(rec.naftaLoads) ? rec.naftaLoads.map(l => ({ amount: l?.amount || '', date: l?.date || '' })) : [];
+      while (loads.length < 4) loads.push({ amount: '', date: '' });
+
+      const calcTotal = () => loads.slice(0, 4).reduce((s, l) => s + (Number(l.amount) || 0), 0);
+
+      const rowsHtml = [0, 1, 2, 3].map(idx => {
+        const amt = loads[idx] ? (loads[idx].amount || '') : '';
+        const dt = loads[idx] ? (loads[idx].date || '') : '';
+        return '<div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 p-2.5 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">'
+          + '<span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 w-16">Carga ' + (idx + 1) + '</span>'
+          + '<div class="relative">'
+          + '<span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>'
+          + '<input type="number" inputmode="decimal" data-nafta-amt="' + idx + '" value="' + amt + '" placeholder="0" class="w-full pl-6 pr-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />'
+          + '</div>'
+          + '<input type="date" data-nafta-date="' + idx + '" value="' + dt + '" class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 text-[11px]" />'
+          + '</div>';
+      }).join('');
+
+      const bodyHtml = '<form id="naftaLoadsForm" class="space-y-3 text-xs sm:text-sm">'
+        + '<p class="text-[11px] text-cream-800/70 dark:text-slate-400">Cargá hasta 4 valores parciales del mes. El total se actualiza automáticamente en <strong>' + escapeHtml(item.name) + '</strong>.</p>'
+        + '<div class="space-y-2.5">' + rowsHtml + '</div>'
+        + '<div class="flex items-center justify-between pt-2 border-t border-cream-200 dark:border-slate-800">'
+        + '<span class="text-xs font-semibold text-cream-800/70 dark:text-slate-400">Total del mes:</span>'
+        + '<span id="naftaLoadsTotal" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">' + fmtMoney(calcTotal()) + '</span>'
+        + '</div>'
+        + '<div class="flex justify-end gap-2 pt-1">'
+        + '<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>'
+        + '<button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Guardar cargas</button>'
+        + '</div>'
+        + '</form>';
+
+      openModal('Cargas de NAFTA — ' + MONTH_NAMES[state.activeMonth], bodyHtml, () => {
+        const updateTotal = () => {
+          const el = document.getElementById('naftaLoadsTotal');
+          if (el) el.textContent = fmtMoney(calcTotal());
+        };
+        document.querySelectorAll('[data-nafta-amt]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const idx = Number(inp.dataset.naftaAmt);
+            loads[idx] = { amount: Number(inp.value) || 0, date: loads[idx]?.date || '' };
+            updateTotal();
+          });
+        });
+        document.querySelectorAll('[data-nafta-date]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const idx = Number(inp.dataset.naftaDate);
+            loads[idx] = { amount: Number(loads[idx]?.amount) || 0, date: inp.value || '' };
+          });
+        });
+        document.getElementById('naftaLoadsForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const cleaned = loads.slice(0, 4).map(l => ({
+            amount: Number(l?.amount) || 0,
+            date: l?.date || ''
+          }));
+          const sum = cleaned.reduce((s, l) => s + l.amount, 0);
+          setOwnRecord(item, { naftaLoads: cleaned, amount: sum }, monthKey);
+          saveState();
+          closeModal();
+          renderMesTab();
+          showToast('Cargas de NAFTA guardadas');
+        });
+      });
+    }
+
+    function renderImportantNotes() {
+      const listEl = document.getElementById('importantNotesList');
+      const countEl = document.getElementById('notesCountBadge');
+      if (!listEl || !countEl) return;
+      const notes = Array.isArray(state.importantNotes) ? state.importantNotes : [];
+      countEl.textContent = notes.length;
+
+      if (notes.length === 0) {
+        listEl.innerHTML = '<span class="text-[11px] text-slate-400">Sin observaciones cargadas. Usá "+ Agregar nota" para recordar aumentos o bajas de suscripciones.</span>';
+        return;
+      }
+
+      const styleMap = {
+        aumento: {
+          cls: 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-200',
+          icon: 'fa-arrow-trend-up text-amber-600 dark:text-amber-400',
+          label: 'Aumento'
+        },
+        baja: {
+          cls: 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/80 text-rose-900 dark:text-rose-200',
+          icon: 'fa-ban text-rose-600 dark:text-rose-400',
+          label: 'Baja'
+        },
+        info: {
+          cls: 'bg-sky-50 dark:bg-sky-950/40 border-sky-300 dark:border-sky-800/80 text-sky-900 dark:text-sky-200',
+          icon: 'fa-circle-info text-sky-600 dark:text-sky-400',
+          label: 'Recordatorio'
+        }
       };
+
+      listEl.innerHTML = notes.map(n => {
+        const st = styleMap[n.type] || styleMap.info;
+        return '<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium ' + st.cls + '">'
+          + '<i class="fa-solid ' + st.icon + ' text-[11px]"></i>'
+          + '<span class="font-bold text-[10px] uppercase opacity-75">' + st.label + ':</span>'
+          + '<span>' + escapeHtml(n.text) + '</span>'
+          + '<button type="button" data-del-note="' + n.id + '" class="ml-1 opacity-60 hover:opacity-100 text-[11px]" title="Eliminar"><i class="fa-solid fa-xmark"></i></button>'
+          + '</div>';
+      }).join('');
+
+      listEl.querySelectorAll('[data-del-note]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.importantNotes = (state.importantNotes || []).filter(x => x.id !== btn.dataset.delNote);
+          saveState();
+          renderImportantNotes();
+          showToast('Observación eliminada');
+        });
+      });
+    }
+
+    function openAddNoteModal() {
+      const bodyHtml = '<form id="noteForm" class="space-y-3 text-xs sm:text-sm">'
+        + '<label class="block">'
+        + '<span class="text-[11px] font-semibold text-slate-400">Tipo de alerta</span>'
+        + '<select name="type" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">'
+        + '<option value="aumento">Aumento futuro</option>'
+        + '<option value="baja">Dar de baja suscripción</option>'
+        + '<option value="info">Recordatorio general</option>'
+        + '</select>'
+        + '</label>'
+        + '<label class="block">'
+        + '<span class="text-[11px] font-semibold text-slate-400">Observación *</span>'
+        + '<input name="text" required placeholder="Ej. En febrero aumenta Luz / Dar de baja Prime..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />'
+        + '</label>'
+        + '<div class="flex justify-end gap-2 pt-2 border-t border-cream-200 dark:border-slate-800">'
+        + '<button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>'
+        + '<button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Guardar nota</button>'
+        + '</div>'
+        + '</form>';
+
+      openModal('Nueva observación importante', bodyHtml, () => {
+        document.getElementById('noteForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          if (!Array.isArray(state.importantNotes)) state.importantNotes = [];
+          state.importantNotes.push({
+            id: uid('note'),
+            type: fd.get('type') || 'info',
+            text: (fd.get('text') || '').trim()
+          });
+          saveState();
+          closeModal();
+          renderImportantNotes();
+          showToast('Observación guardada');
+        });
+      });
     }
 
     function getOwnRecord(item, monthKey = getMonthKey()) {
       const rec = state.monthlyRecords && state.monthlyRecords[monthKey] && state.monthlyRecords[monthKey].own && state.monthlyRecords[monthKey].own[item.id];
-      // Si es mensual y no tiene fecha/monto cargados en este mes, proyectar desde el mes anterior más reciente
       let estimatedDueDate = '';
       let estimatedAmount = 0;
       let overdueFromMonth = '';
       if (state.monthlyRecords) {
         const [curY, curM] = monthKey.split('-').map(Number);
-        // Verificar si quedó sin pagar en un mes anterior
         const unpaidPrevKeys = Object.keys(state.monthlyRecords)
           .filter(k => {
             if (k >= monthKey) return false;
@@ -667,7 +830,8 @@
           paid: isPaid,
           amount: recAmount > 0 ? recAmount : estimatedAmount,
           dueDate: rec.dueDate || estimatedDueDate,
-          overdueFromMonth: isPaid ? '' : overdueFromMonth
+          overdueFromMonth: isPaid ? '' : overdueFromMonth,
+          naftaLoads: Array.isArray(rec.naftaLoads) ? rec.naftaLoads : []
         };
       }
       return {
@@ -675,7 +839,8 @@
         paid: false,
         amount: estimatedAmount,
         dueDate: estimatedDueDate,
-        overdueFromMonth
+        overdueFromMonth,
+        naftaLoads: []
       };
     }
 
@@ -689,10 +854,9 @@
       if (patch.paid !== undefined && patch.status === undefined) next.status = patch.paid ? 'Pagado' : 'Pendiente';
       state.monthlyRecords[monthKey].own[item.id] = next;
 
-      // Si es Bimestral y se marca Pagado, también se marca Pagado en el mes siguiente
       if (item.frequency === 'Bimestral' && next.paid) {
         const [y, m] = monthKey.split('-').map(Number);
-        const nextDate = new Date(y, m, 1); // m ya está en 1..12, así que Date(y, m, 1) es el mes siguiente
+        const nextDate = new Date(y, m, 1);
         const nextKey = getMonthKey(nextDate.getFullYear(), nextDate.getMonth());
         if (!state.monthlyRecords[nextKey]) state.monthlyRecords[nextKey] = { own: {} };
         if (!state.monthlyRecords[nextKey].own) state.monthlyRecords[nextKey].own = {};
@@ -721,30 +885,18 @@
         if (!merged.cardCloseDays || typeof merged.cardCloseDays !== 'object') {
           merged.cardCloseDays = { sole_visa: '', sole_mc: '', sole_meli: '', gus_visa: '', gus_mc: '', gus_meli: '' };
         }
-        if (!merged.cardDatesByMonth || typeof merged.cardDatesByMonth !== 'object') {
-          merged.cardDatesByMonth = {};
-        }
-        if (!merged.cardDates || typeof merged.cardDates !== 'object') {
-          merged.cardDates = {};
-        }
-        if (!merged.cardPaidByMonth || typeof merged.cardPaidByMonth !== 'object') {
-          merged.cardPaidByMonth = {};
-        }
-        // Migración suave si existía el campo único anterior "remanente"
+        if (!merged.cardDatesByMonth || typeof merged.cardDatesByMonth !== 'object') merged.cardDatesByMonth = {};
+        if (!merged.cardDates || typeof merged.cardDates !== 'object') merged.cardDates = {};
+        if (!merged.cardPaidByMonth || typeof merged.cardPaidByMonth !== 'object') merged.cardPaidByMonth = {};
+        if (!Array.isArray(merged.importantNotes)) merged.importantNotes = [];
         if (merged.incomes) {
           if (merged.incomes.remanenteGus === undefined) merged.incomes.remanenteGus = Number(merged.incomes.remanente) || 0;
           if (merged.incomes.remanenteSole === undefined) merged.incomes.remanenteSole = 0;
         }
-        // Migración suave: asegurar campo status en ownItems
         if (Array.isArray(merged.ownItems)) {
-          merged.ownItems.forEach(i => {
-            if (!i.status) i.status = i.paid ? 'Pagado' : 'Pendiente';
-          });
+          merged.ownItems.forEach(i => { if (!i.status) i.status = i.paid ? 'Pagado' : 'Pendiente'; });
         }
-        if (!merged.monthlyRecords || typeof merged.monthlyRecords !== 'object') {
-          merged.monthlyRecords = {};
-        }
-        // Si es la primera vez con monthlyRecords, migrar los datos cargados del mes activo
+        if (!merged.monthlyRecords || typeof merged.monthlyRecords !== 'object') merged.monthlyRecords = {};
         const activeKey = `${merged.activeYear}-${String(merged.activeMonth + 1).padStart(2, '0')}`;
         if (!merged.monthlyRecords[activeKey] && Array.isArray(merged.ownItems)) {
           merged.monthlyRecords[activeKey] = { own: {} };
@@ -799,7 +951,6 @@
           isRemoteUpdate = false;
           setSyncStatus('Sincronizado', true);
         } else {
-          // Primera vez: subimos el estado inicial precargado
           setDoc(stateDocRef, state).then(() => {
             setSyncStatus('Sincronizado', true);
           }).catch(err => console.error('Error creando doc inicial:', err));
@@ -873,23 +1024,19 @@
         if (diffDays <= daysAhead) {
           const when = diffDays < 0
             ? `Vencido (${Math.abs(diffDays)}d)`
-            : diffDays === 0
-              ? 'Vence hoy'
-              : diffDays === 1
-                ? 'Mañana'
-                : `En ${diffDays} días`;
+            : diffDays === 0 ? 'Vence hoy'
+            : diffDays === 1 ? 'Mañana'
+            : `En ${diffDays} días`;
           alerts.push({ label, group, dueDate, diffDays, when });
         }
       };
 
-      // 1. Gastos propios del mes actual
       (state.ownItems || []).forEach(item => {
         const rec = getOwnRecord(item);
         const isPaid = rec.status === 'Pagado' || !!rec.paid;
         pushIfDue(item.name, 'Mes Actual', rec.dueDate, isPaid);
       });
 
-      // 2. Tarjetas de crédito (usando la fecha de vencimiento configurada)
       const mKey = getMonthKey();
       CARDS.forEach(c => {
         const { dueDate } = getCardDates(c.id);
@@ -897,7 +1044,6 @@
         pushIfDue(c.label, 'Tarjetas', dueDate, isPaid);
       });
 
-      // 3. EBBE
       (state.ebbeItems || []).forEach(item => {
         pushIfDue(item.name, 'EBBE', item.dueDate, item.status === 'Pagado');
       });
@@ -980,6 +1126,24 @@
       }
     }
 
+    async function registerPushToken() {
+      try {
+        const supported = await isSupported();
+        if (!supported) return;
+        if (!fcmMessaging) fcmMessaging = getMessaging(app);
+        const token = await getToken(fcmMessaging, { vapidKey: FCM_VAPID_KEY });
+        if (token) {
+          if (!Array.isArray(state.fcmTokens)) state.fcmTokens = [];
+          if (!state.fcmTokens.includes(token)) {
+            state.fcmTokens.push(token);
+            saveState();
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo registrar el token FCM:', err);
+      }
+    }
+
     async function checkAndNotifyDueItems(force = false) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       const today = new Date();
@@ -1005,7 +1169,6 @@
         openDueAlertsModal(alerts, 'unsupported');
         return;
       }
-      // Abrir siempre el modal primero para que la campanita responda al instante en la APK
       openDueAlertsModal(alerts, Notification.permission);
 
       if (Notification.permission === 'granted') {
@@ -1017,9 +1180,7 @@
         }
         return;
       }
-      if (Notification.permission === 'denied') {
-        return;
-      }
+      if (Notification.permission === 'denied') return;
       try {
         const perm = await Notification.requestPermission();
         updateNotifIcon();
@@ -1036,14 +1197,10 @@
 
     function getStatusBadgeClass(status) {
       switch (status) {
-        case 'Pagado':
-          return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
-        case 'Avisado':
-          return 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-700';
-        case 'Plata pedida':
-          return 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700';
-        default:
-          return 'bg-yellow-100 dark:bg-yellow-950/70 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700';
+        case 'Pagado': return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
+        case 'Avisado': return 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-700';
+        case 'Plata pedida': return 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700';
+        default: return 'bg-yellow-100 dark:bg-yellow-950/70 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700';
       }
     }
 
@@ -1066,12 +1223,8 @@
     }
 
     function getCardColorClass(status, dueDate, overdueFromMonth = '') {
-      if (status === 'Pagado') {
-        return 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800/80';
-      }
-      if (overdueFromMonth) {
-        return 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80';
-      }
+      if (status === 'Pagado') return 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-800/80';
+      if (overdueFromMonth) return 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80';
       if (dueDate) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -1079,17 +1232,11 @@
         if (y && m && d) {
           const due = new Date(y, m - 1, d);
           const diffDays = Math.round((due - today) / 86400000);
-          if (diffDays < 0) {
-            return 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80';
-          }
-          if (diffDays <= 3) {
-            return 'bg-orange-50/90 dark:bg-orange-950/35 border-orange-300 dark:border-orange-800/80';
-          }
+          if (diffDays < 0) return 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-300 dark:border-rose-800/80';
+          if (diffDays <= 3) return 'bg-orange-50/90 dark:bg-orange-950/35 border-orange-300 dark:border-orange-800/80';
         }
       }
-      if (status === 'Pendiente') {
-        return 'bg-yellow-50/90 dark:bg-yellow-950/25 border-yellow-300 dark:border-yellow-800/70';
-      }
+      if (status === 'Pendiente') return 'bg-yellow-50/90 dark:bg-yellow-950/25 border-yellow-300 dark:border-yellow-800/70';
       return 'bg-white dark:bg-slate-900 border-cream-200 dark:border-slate-800';
     }
 
@@ -1117,9 +1264,7 @@
           if (!db) return -1;
           return db.localeCompare(da);
         }
-        if (sortMode === 'amountDesc') {
-          return (Number(b.amount) || 0) - (Number(a.amount) || 0);
-        }
+        if (sortMode === 'amountDesc') return (Number(b.amount) || 0) - (Number(a.amount) || 0);
         return a.name.localeCompare(b.name);
       });
     }
@@ -1179,11 +1324,11 @@
 
     /* ==================== TAB 1: MES ACTUAL ==================== */
     function renderMesTab() {
+      renderImportantNotes();
       const inc = state.incomes || { sueldoGus: 0, sueldoSole: 0, remanenteGus: 0, remanenteSole: 0, extras: [] };
       const extrasSum = (inc.extras || []).reduce((a, b) => a + (Number(b.amount) || 0), 0);
       const totalDisponible = (Number(inc.sueldoGus) || 0) + (Number(inc.sueldoSole) || 0) + (Number(inc.remanenteGus) || 0) + (Number(inc.remanenteSole) || 0) + extrasSum;
 
-      // Sync income inputs
       const sg = document.getElementById('inputSueldoGus');
       const ss = document.getElementById('inputSueldoSole');
       const rg = document.getElementById('inputRemanenteGus');
@@ -1195,7 +1340,6 @@
       const ec = document.getElementById('extrasCount');
       if (ec) ec.textContent = (inc.extras || []).length;
 
-      // Hide/show incomes grid
       const grid = document.getElementById('incomesInputsGrid');
       const icon = document.getElementById('toggleIncomesIcon');
       const txt = document.getElementById('toggleIncomesText');
@@ -1205,7 +1349,6 @@
         txt.textContent = state.hideIncomes ? 'Mostrar ingresos' : 'Ocultar ingresos';
       }
 
-      // KPIs
       const curY = state.activeYear;
       const curM = state.activeMonth;
       const mKey = getMonthKey(curY, curM);
@@ -1258,7 +1401,6 @@
       spEl.textContent = fmtMoney(saldoProyectado);
       spEl.className = `text-base sm:text-lg font-extrabold mt-1 ${saldoProyectado < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`;
 
-      // Upcoming 2 due dates banner
       const upcomingBanner = document.getElementById('upcomingDueBanner');
       const upcomingChips = document.getElementById('upcomingDueChips');
       if (upcomingBanner && upcomingChips) {
@@ -1307,7 +1449,6 @@
         }
       }
 
-      // Filter chips
       const categories = state.categories || DEFAULT_CATEGORIES;
       const filters = ['Todos', 'No pagados', 'Pagado', ...categories];
       document.getElementById('ownFilterChips').innerHTML = filters.map(f => {
@@ -1326,7 +1467,6 @@
         });
       });
 
-      // Filter & sort list
       const q = (ownSearch || '').toLowerCase().trim();
       const filtered = items.filter(item => {
         const isPaid = item.status === 'Pagado' || item.paid;
@@ -1367,6 +1507,13 @@
                     ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.isCard ? formatShortDate(item.dueDate) : item.dueDate}</span>` : ''}
                     <span>${item.frequency || 'Mensual'}</span>
                   </div>
+                  ${isNaftaItem(item) ? (() => {
+                    const loads = Array.isArray(item.naftaLoads) ? item.naftaLoads.filter(l => (Number(l?.amount) || 0) > 0) : [];
+                    return `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${loads.length >= 4 ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300'}"><i class="fa-solid fa-gas-pump mr-1"></i>${loads.length}/4 cargas</span>
+                      ${loads.map((l, idx) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-900 dark:text-slate-200">#${idx + 1}: ${fmtMoney(l.amount)}</span>`).join('')}
+                    </div>`;
+                  })() : ''}
                 </div>
               </div>
               <div class="w-24 sm:w-28 shrink-0">
@@ -1398,6 +1545,10 @@
                     <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1">
                       <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ir a pagar
                     </a>` : ''}
+                  ${isNaftaItem(item) ? `
+                    <button type="button" data-own-nafta="${item.id}" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-gas-pump text-[10px]"></i> Cargas
+                    </button>` : ''}
                   <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
                     <i class="fa-solid fa-pen text-[10px]"></i>
                   </button>
@@ -1476,6 +1627,9 @@
       });
       listEl.querySelectorAll('[data-own-copy]').forEach(btn => {
         btn.addEventListener('click', () => copyText(btn.dataset.ownCopy, 'Padrón / dato copiado'));
+      });
+      listEl.querySelectorAll('[data-own-nafta]').forEach(btn => {
+        btn.addEventListener('click', () => openNaftaLoadsModal(btn.dataset.ownNafta));
       });
       listEl.querySelectorAll('[data-own-edit]').forEach(btn => {
         btn.addEventListener('click', () => openOwnItemModal(btn.dataset.ownEdit));
@@ -1573,31 +1727,17 @@
           };
           if (existing) {
             Object.assign(existing, {
-              name: data.name,
-              category: data.category,
-              frequency: data.frequency,
-              account: data.account,
-              url: data.url,
-              credUser: data.credUser,
-              credNote: data.credNote,
-              autoDebit: data.autoDebit
+              name: data.name, category: data.category, frequency: data.frequency,
+              account: data.account, url: data.url, credUser: data.credUser,
+              credNote: data.credNote, autoDebit: data.autoDebit
             });
             setOwnRecord(existing, { amount: data.amount, dueDate: data.dueDate });
           } else {
             const newItem = {
-              id: uid('o'),
-              paid: false,
-              status: 'Pendiente',
-              name: data.name,
-              category: data.category,
-              frequency: data.frequency,
-              account: data.account,
-              url: data.url,
-              credUser: data.credUser,
-              credNote: data.credNote,
-              autoDebit: data.autoDebit,
-              amount: 0,
-              dueDate: ''
+              id: uid('o'), paid: false, status: 'Pendiente',
+              name: data.name, category: data.category, frequency: data.frequency,
+              account: data.account, url: data.url, credUser: data.credUser,
+              credNote: data.credNote, autoDebit: data.autoDebit, amount: 0, dueDate: ''
             };
             state.ownItems.push(newItem);
             setOwnRecord(newItem, { amount: data.amount, dueDate: data.dueDate, status: 'Pendiente', paid: false });
@@ -1675,7 +1815,6 @@
     }
 
     function renderTarjetasTab() {
-      // Ordenar las tarjetas según su fecha de vencimiento (más cercana a más lejana)
       const sortedCards = [...CARDS].sort((a, b) => {
         const da = getCardDates(a.id).dueDate || '';
         const db = getCardDates(b.id).dueDate || '';
@@ -1687,7 +1826,6 @@
       const cardOrderMap = {};
       sortedCards.forEach((c, idx) => { cardOrderMap[c.id] = idx; });
 
-      // Holder buttons
       document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
         const active = cardHolderFilter === btn.dataset.holder;
         btn.className = `holder-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
@@ -1712,7 +1850,6 @@
         });
       });
 
-      // 6 Cards badges with current month total (ordered by dueDate)
       const curY = state.activeYear;
       const curM = state.activeMonth;
       document.getElementById('cardsBadgesGrid').innerHTML = sortedCards.map(c => {
@@ -1780,7 +1917,6 @@
         btn.addEventListener('click', () => openCardDueModal(btn.dataset.editCardDue));
       });
 
-      // 6-Month Projection
       const filteredPurchases = state.cardPurchases
         .filter(p => {
           const card = CARDS.find(c => c.id === p.cardId);
@@ -1810,7 +1946,6 @@
       }
       document.getElementById('cardProjectionGrid').innerHTML = projHtml;
 
-      // Active Purchases List
       document.getElementById('activePurchasesCount').textContent = `${filteredPurchases.length} consumo${filteredPurchases.length === 1 ? '' : 's'}`;
       const listEl = document.getElementById('cardPurchasesList');
       if (filteredPurchases.length === 0) {
@@ -1882,14 +2017,9 @@
     function openAddCardPurchaseModal(editId = null, defaultRefund = false) {
       const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
       const item = existing || {
-        desc: '',
-        cardId: CARDS[0].id,
-        installmentAmount: '',
-        isRecurring: false,
-        isRefund: defaultRefund,
-        totalInstallments: defaultRefund ? 1 : 3,
-        startMonth: state.activeMonth,
-        startYear: state.activeYear
+        desc: '', cardId: CARDS[0].id, installmentAmount: '', isRecurring: false,
+        isRefund: defaultRefund, totalInstallments: defaultRefund ? 1 : 3,
+        startMonth: state.activeMonth, startYear: state.activeYear
       };
       const isRefundInitial = !!item.isRefund || (Number(item.installmentAmount) || 0) < 0;
       const displayAmount = item.installmentAmount !== '' ? Math.abs(Number(item.installmentAmount) || 0) : '';
@@ -1902,15 +2032,11 @@
           <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-cream-100 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
             <label class="cursor-pointer">
               <input type="radio" name="entryType" value="charge" ${!isRefundInitial ? 'checked' : ''} class="peer sr-only" />
-              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition">
-                Consumo / Débito
-              </div>
+              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition">Consumo / Débito</div>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="entryType" value="refund" ${isRefundInitial ? 'checked' : ''} class="peer sr-only" />
-              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">
-                Bonificación / Reintegro
-              </div>
+              <div class="py-1.5 px-2 rounded-lg text-center text-xs font-bold text-cream-800/70 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white transition">Bonificación / Reintegro</div>
             </label>
           </div>
           <label class="block">
@@ -1969,9 +2095,7 @@
           radio.addEventListener('change', () => {
             const refund = radio.value === 'refund';
             submitBtn.className = `px-4 py-2 rounded-xl ${refund ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-semibold`;
-            if (!existing && !chk.checked) {
-              instInp.value = refund ? 1 : 3;
-            }
+            if (!existing && !chk.checked) instInp.value = refund ? 1 : 3;
           });
         });
         document.getElementById('purchaseForm').addEventListener('submit', e => {
@@ -1990,11 +2114,8 @@
             startMonth: Number(fd.get('startMonth')),
             startYear: Number(fd.get('startYear'))
           };
-          if (existing) {
-            Object.assign(existing, data);
-          } else {
-            state.cardPurchases.push({ id: uid('p'), ...data });
-          }
+          if (existing) Object.assign(existing, data);
+          else state.cardPurchases.push({ id: uid('p'), ...data });
           saveState();
           closeModal();
           renderTarjetasTab();
@@ -2031,10 +2152,7 @@
         document.getElementById('cardDueForm').addEventListener('submit', e => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          state.cardDates[cardId] = {
-            closeDate: fd.get('closeDate') || '',
-            dueDate: fd.get('dueDate') || ''
-          };
+          state.cardDates[cardId] = { closeDate: fd.get('closeDate') || '', dueDate: fd.get('dueDate') || '' };
           saveState();
           closeModal();
           renderTarjetasTab();
@@ -2050,7 +2168,6 @@
       document.getElementById('ebbeKpiPagado').textContent = fmtMoney(pagado);
       document.getElementById('ebbeKpiPendiente').textContent = fmtMoney(pendiente);
 
-      // EBBE Filter Chips
       const ebbeFilters = ['Todos', 'No pagados', 'Pagado', 'Plata pedida', 'Avisado', 'Pendiente'];
       document.getElementById('ebbeFilterChips').innerHTML = ebbeFilters.map(f => {
         const active = ebbeFilter === f;
@@ -2209,11 +2326,8 @@
             url: fd.get('url').trim(),
             autoDebit: form.autoDebit.checked
           };
-          if (existing) {
-            Object.assign(existing, data);
-          } else {
-            state.ebbeItems.push({ id: uid('e'), status: 'Pendiente', credNote: '', ...data });
-          }
+          if (existing) Object.assign(existing, data);
+          else state.ebbeItems.push({ id: uid('e'), status: 'Pendiente', credNote: '', ...data });
           saveState();
           closeModal();
           renderEbbeTab();
@@ -2303,20 +2417,16 @@
     function init() {
       applyTheme();
 
-      // Nav tabs
       document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Theme buttons
       document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
       document.getElementById('cfgThemeToggleBtn').addEventListener('click', toggleTheme);
       document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-      // No cerrar el modal al tocar fuera para evitar perder datos sin querer
       document.getElementById('notifBtn').addEventListener('click', requestDueNotifications);
       document.getElementById('cfgNotifBtn').addEventListener('click', requestDueNotifications);
 
-      // Month switcher
       document.getElementById('prevMonthBtn').addEventListener('click', () => {
         state.activeMonth--;
         if (state.activeMonth < 0) { state.activeMonth = 11; state.activeYear--; }
@@ -2342,7 +2452,6 @@
         renderCurrentTab();
       });
 
-      // Mes Actual: ingresos, búsqueda, orden, agregar
       document.getElementById('toggleIncomesBtn').addEventListener('click', () => {
         state.hideIncomes = !state.hideIncomes;
         saveState();
@@ -2365,6 +2474,7 @@
       });
       document.getElementById('addExtraIncomeBtn').addEventListener('click', openExtrasModal);
       document.getElementById('viewExtraIncomeBtn').addEventListener('click', openExtrasModal);
+      document.getElementById('addNoteBtn').addEventListener('click', openAddNoteModal);
       document.getElementById('searchOwnInput').addEventListener('input', (e) => {
         ownSearch = e.target.value;
         renderMesTab();
@@ -2374,7 +2484,6 @@
         renderMesTab();
       });
       document.getElementById('openAddOwnModalBtn').addEventListener('click', () => openOwnItemModal());
-      // Tarjetas: agregar consumo + bonificación/reintegro + filtro de titular
       document.getElementById('openAddCardPurchaseBtn').addEventListener('click', () => openAddCardPurchaseModal());
       document.getElementById('openAddCardRefundBtn').addEventListener('click', () => openAddCardPurchaseModal(null, true));
       document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
@@ -2384,7 +2493,6 @@
         });
       });
 
-      // EBBE: agregar ítem + orden
       document.getElementById('openAddEbbeModalBtn').addEventListener('click', () => openEbbeItemModal());
       document.getElementById('ebbeSortSelect').addEventListener('change', (e) => {
         ebbeSort = e.target.value;
@@ -2477,7 +2585,6 @@
 
       switchTab('mes');
 
-      // Login form
       const loginOverlay = document.getElementById('loginOverlay');
       const loginForm = document.getElementById('loginForm');
       const loginError = document.getElementById('loginError');
