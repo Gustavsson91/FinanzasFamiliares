@@ -818,13 +818,24 @@
 
     function sortItems(items, sortMode = 'dueAsc') {
       return [...items].sort((a, b) => {
-        if (sortMode === 'dueAsc' || sortMode === 'dueDesc') {
+        if (sortMode === 'dueAsc') {
+          const aPaid = a.status === 'Pagado' || !!a.paid;
+          const bPaid = b.status === 'Pagado' || !!b.paid;
+          if (aPaid !== bPaid) return aPaid ? 1 : -1;
           const da = a.dueDate || '';
           const db = b.dueDate || '';
           if (!da && !db) return a.name.localeCompare(b.name);
           if (!da) return 1;
           if (!db) return -1;
-          return sortMode === 'dueAsc' ? da.localeCompare(db) : db.localeCompare(da);
+          return da.localeCompare(db);
+        }
+        if (sortMode === 'dueDesc') {
+          const da = a.dueDate || '';
+          const db = b.dueDate || '';
+          if (!da && !db) return a.name.localeCompare(b.name);
+          if (!da) return 1;
+          if (!db) return -1;
+          return db.localeCompare(da);
         }
         if (sortMode === 'amountDesc') {
           return (Number(b.amount) || 0) - (Number(a.amount) || 0);
@@ -1292,7 +1303,8 @@
           .filter(p => p.cardId === c.id)
           .reduce((acc, p) => {
             const diff = monthDiff(p.startYear, p.startMonth, curY, curM);
-            return (diff >= 0 && diff < p.totalInstallments) ? acc + (Number(p.installmentAmount) || 0) : acc;
+            const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
+            return active ? acc + (Number(p.installmentAmount) || 0) : acc;
           }, 0);
         const dueDay = (state.cardDueDays && state.cardDueDays[c.id]) || '';
         const closeDay = (state.cardCloseDays && state.cardCloseDays[c.id]) || '';
@@ -1334,7 +1346,8 @@
         const m = d.getMonth();
         const sum = filteredPurchases.reduce((acc, p) => {
           const diff = monthDiff(p.startYear, p.startMonth, y, m);
-          return (diff >= 0 && diff < p.totalInstallments) ? acc + (Number(p.installmentAmount) || 0) : acc;
+          const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
+          return active ? acc + (Number(p.installmentAmount) || 0) : acc;
         }, 0);
         projHtml += `
           <div class="rounded-xl p-3 border ${i === 0 ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800' : 'bg-cream-50 dark:bg-slate-950/60 border-cream-200 dark:border-slate-800'}">
@@ -1357,10 +1370,14 @@
         const card = CARDS.find(c => c.id === p.cardId);
         const diff = monthDiff(p.startYear, p.startMonth, curY, curM);
         const curCuota = diff + 1;
-        const pct = Math.max(0, Math.min(100, Math.round((curCuota / p.totalInstallments) * 100)));
-        const badgeText = curCuota < 1
-          ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
-          : (curCuota > p.totalInstallments ? 'Finalizado' : `Cuota ${curCuota} de ${p.totalInstallments}`);
+        const pct = p.isRecurring
+          ? (diff >= 0 ? 100 : 0)
+          : Math.max(0, Math.min(100, Math.round((curCuota / p.totalInstallments) * 100)));
+        const badgeText = p.isRecurring
+          ? (diff < 0 ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}` : 'Débito mensual')
+          : (curCuota < 1
+              ? `Empieza ${MONTH_NAMES[p.startMonth].slice(0,3)} ${p.startYear}`
+              : (curCuota > p.totalInstallments ? 'Finalizado' : `Cuota ${curCuota} de ${p.totalInstallments}`));
         return `
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -1435,11 +1452,11 @@
     }
 
     function openAddCardPurchaseModal() {
-      openModal('Agregar consumo en cuotas', `
+      openModal('Agregar consumo / débito en tarjeta', `
         <form id="purchaseForm" class="space-y-3 text-xs sm:text-sm">
           <label class="block">
             <span class="text-[11px] font-semibold text-slate-400">Descripción *</span>
-            <input name="desc" required placeholder="Ej. Zapatillas, Super, Electro..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+            <input name="desc" required placeholder="Ej. Zapatillas, Netflix, Seguro..." class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
           </label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label class="block">
@@ -1449,17 +1466,21 @@
               </select>
             </label>
             <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Monto de la cuota ($) *</span>
+              <span class="text-[11px] font-semibold text-slate-400">Monto mensual / cuota ($) *</span>
               <input name="installmentAmount" required type="number" inputmode="decimal" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
           </div>
+          <label class="flex items-center gap-2 pt-1 cursor-pointer">
+            <input id="purchaseRecurringChk" name="isRecurring" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="font-medium">Es débito automático mensual (se repite todos los meses)</span>
+          </label>
           <div class="grid grid-cols-3 gap-2.5">
-            <label class="block">
+            <label id="purchaseInstallmentsWrap" class="block">
               <span class="text-[11px] font-semibold text-slate-400">Cuotas (1-24)</span>
-              <input name="totalInstallments" required type="number" min="1" max="24" value="3" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
+              <input id="purchaseInstallmentsInput" name="totalInstallments" required type="number" min="1" max="24" value="3" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
             <label class="block">
-              <span class="text-[11px] font-semibold text-slate-400">Mes 1ª cuota</span>
+              <span class="text-[11px] font-semibold text-slate-400">Mes de inicio</span>
               <select name="startMonth" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
                 ${MONTH_NAMES.map((m, idx) => `<option value="${idx}" ${idx === state.activeMonth ? 'selected' : ''}>${m}</option>`).join('')}
               </select>
@@ -1475,22 +1496,33 @@
           </div>
         </form>
       `, () => {
+        const chk = document.getElementById('purchaseRecurringChk');
+        const instWrap = document.getElementById('purchaseInstallmentsWrap');
+        const instInp = document.getElementById('purchaseInstallmentsInput');
+        chk.addEventListener('change', () => {
+          const rec = chk.checked;
+          instInp.disabled = rec;
+          instInp.required = !rec;
+          instWrap.classList.toggle('opacity-40', rec);
+        });
         document.getElementById('purchaseForm').addEventListener('submit', e => {
           e.preventDefault();
           const fd = new FormData(e.target);
+          const isRecurring = chk.checked;
           state.cardPurchases.push({
             id: uid('p'),
             desc: fd.get('desc').trim(),
             cardId: fd.get('cardId'),
             installmentAmount: Number(fd.get('installmentAmount')) || 0,
-            totalInstallments: Math.max(1, Math.min(24, Number(fd.get('totalInstallments')) || 1)),
+            isRecurring,
+            totalInstallments: isRecurring ? 0 : Math.max(1, Math.min(24, Number(fd.get('totalInstallments')) || 1)),
             startMonth: Number(fd.get('startMonth')),
             startYear: Number(fd.get('startYear'))
           });
           saveState();
           closeModal();
           renderTarjetasTab();
-          showToast('Consumo agregado');
+          showToast(isRecurring ? 'Débito mensual agregado' : 'Consumo agregado');
         });
       });
     }
