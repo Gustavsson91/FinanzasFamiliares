@@ -25,12 +25,12 @@
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
             cream: {
-              50: '#F2F7F5',
-              100: '#E6F0EC',
-              200: '#D9E6E1',
-              300: '#BED3CB',
-              800: '#4B5E58',
-              900: '#1F2937',
+              50: '#E9F3EE',
+              100: '#DCEBE3',
+              200: '#BED6C9',
+              300: '#9CC1AE',
+              800: '#355449',
+              900: '#112A22',
             }
           }
         }
@@ -44,6 +44,29 @@
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-tap-highlight-color: transparent;
       transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    /* Refuerzo verde oscuro en modo claro para botones y filtros activos */
+    html:not(.dark) .bg-emerald-600 {
+      background-color: #166534 !important;
+      border-color: #166534 !important;
+    }
+    html:not(.dark) .bg-emerald-600:hover,
+    html:not(.dark) .hover\:bg-emerald-700:hover {
+      background-color: #14532D !important;
+    }
+    html:not(.dark) .bg-indigo-600 {
+      background-color: #155E4B !important;
+      border-color: #155E4B !important;
+    }
+    html:not(.dark) .bg-indigo-600:hover,
+    html:not(.dark) .hover\:bg-indigo-700:hover {
+      background-color: #0F4738 !important;
+    }
+    html:not(.dark) .text-emerald-600 {
+      color: #14532D !important;
+    }
+    html:not(.dark) .border-emerald-600 {
+      border-color: #166534 !important;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
