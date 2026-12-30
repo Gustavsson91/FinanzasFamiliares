@@ -2304,6 +2304,7 @@
               <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
                 ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : '<span>Sin padrón</span>'}
                 ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.dueDate}</span>` : ''}
+                <span>${item.frequency || 'Mensual'}</span>
               </div>
             </div>
             <div class="w-24 sm:w-28 shrink-0">
@@ -2367,7 +2368,7 @@
 
     function openEbbeItemModal(editId = null) {
       const existing = editId ? state.ebbeItems.find(i => i.id === editId) : null;
-      const item = existing || { name: '', account: '', amount: 0, dueDate: '', autoDebit: false, status: 'Pendiente', url: '', credNote: '' };
+      const item = existing || { name: '', account: '', frequency: 'Mensual', amount: 0, dueDate: '', autoDebit: false, status: 'Pendiente', url: '', credNote: '' };
       openModal(existing ? `Editar EBBE: ${item.name}` : 'Agregar ítem EBBE', `
         <form id="ebbeForm" class="space-y-3 text-xs sm:text-sm">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2380,12 +2381,18 @@
               <input name="account" value="${item.account || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 font-mono" />
             </label>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <label class="block">
               <span class="text-[11px] font-semibold text-slate-400">Monto ($)</span>
               <input name="amount" type="number" inputmode="decimal" value="${item.amount || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
             <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Frecuencia</span>
+              <select name="frequency" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800">
+                ${FREQUENCIES.map(f => `<option value="${f}" ${(item.frequency || 'Mensual') === f ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+            </label>
+            <label class="block col-span-2 sm:col-span-1">
               <span class="text-[11px] font-semibold text-slate-400">Vencimiento</span>
               <input name="dueDate" type="date" value="${item.dueDate || ''}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800" />
             </label>
@@ -2414,6 +2421,7 @@
           const data = {
             name: fd.get('name').trim(),
             account: fd.get('account').trim(),
+            frequency: fd.get('frequency') || 'Mensual',
             amount: Number(fd.get('amount')) || 0,
             dueDate: fd.get('dueDate'),
             url: fd.get('url').trim(),
