@@ -101,8 +101,9 @@
         <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300" title="Sincronización con la nube">
           <i class="fa-solid fa-cloud"></i> <span id="syncStatusText">Sincronizado</span>
         </span>
-        <button id="notifBtn" title="Activar notificaciones de vencimiento" class="w-9 h-9 rounded-xl bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-800 flex items-center justify-center text-cream-800 dark:text-amber-300 hover:opacity-85 transition">
+        <button id="notifBtn" title="Ver vencimientos próximos / Activar alertas" class="relative w-9 h-9 rounded-xl bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-800 flex items-center justify-center text-cream-800 dark:text-amber-300 hover:opacity-85 transition">
           <i id="notifBtnIcon" class="fa-regular fa-bell text-sm"></i>
+          <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm">0</span>
         </button>
         <button id="logoutBtn" title="Cerrar sesión" class="hidden w-9 h-9 rounded-xl bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-800 items-center justify-center text-cream-800 dark:text-rose-300 hover:opacity-85 transition">
           <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -325,7 +326,7 @@
 
       <!-- Quick Actions -->
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <button id="cfgNotifBtn" class="px-3.5 py-2.5 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-regular fa-bell"></i> Alertas 2 días antes</button>
+        <button id="cfgNotifBtn" class="px-3.5 py-2.5 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-regular fa-bell"></i> Alertas 3 días antes</button>
         <button id="cfgThemeToggleBtn" class="px-3.5 py-2.5 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-circle-half-stroke"></i> Cambiar tema</button>
         <button id="cfgResetMonthBtn" class="px-3.5 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i> Reiniciar pagos del mes</button>
         <button id="cfgExportJsonBtn" class="px-3.5 py-2.5 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Exportar JSON</button>
@@ -457,12 +458,12 @@
       'Extraordinario'
     ];
     const CARDS = [
-      { id: 'sole_visa', holder: 'Sole', label: 'VISA Sole', badge: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300', bar: 'bg-sky-500', cardCls: 'border-sky-300 dark:border-sky-800/80', textCls: 'text-sky-600 dark:text-sky-400', chipActive: 'bg-sky-600 text-white border-sky-600' },
-      { id: 'sole_mc', holder: 'Sole', label: 'Mastercard Sole', badge: 'bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300', bar: 'bg-orange-500', cardCls: 'border-orange-300 dark:border-orange-800/80', textCls: 'text-orange-600 dark:text-orange-400', chipActive: 'bg-orange-600 text-white border-orange-600' },
-      { id: 'sole_meli', holder: 'Sole', label: 'MeLi Sole', badge: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300', bar: 'bg-amber-500', cardCls: 'border-amber-300 dark:border-amber-800/80', textCls: 'text-amber-600 dark:text-amber-400', chipActive: 'bg-amber-500 text-white border-amber-500' },
-      { id: 'gus_visa', holder: 'Gustavo', label: 'VISA Gus', badge: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300', bar: 'bg-violet-500', cardCls: 'border-violet-300 dark:border-violet-800/80', textCls: 'text-violet-600 dark:text-violet-400', chipActive: 'bg-violet-600 text-white border-violet-600' },
-      { id: 'gus_mc', holder: 'Gustavo', label: 'Mastercard Gus', badge: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300', bar: 'bg-rose-500', cardCls: 'border-rose-300 dark:border-rose-800/80', textCls: 'text-rose-600 dark:text-rose-400', chipActive: 'bg-rose-600 text-white border-rose-600' },
-      { id: 'gus_meli', holder: 'Gustavo', label: 'MeLi Gus', badge: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500', cardCls: 'border-emerald-300 dark:border-emerald-800/80', textCls: 'text-emerald-600 dark:text-emerald-400', chipActive: 'bg-emerald-600 text-white border-emerald-600' }
+      { id: 'sole_visa', holder: 'Sole', label: 'VISA Sole', autoDebit: true, badge: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300', bar: 'bg-sky-500', cardCls: 'border-sky-300 dark:border-sky-800/80', textCls: 'text-sky-600 dark:text-sky-400', chipActive: 'bg-sky-600 text-white border-sky-600' },
+      { id: 'sole_mc', holder: 'Sole', label: 'Mastercard Sole', autoDebit: true, badge: 'bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300', bar: 'bg-orange-500', cardCls: 'border-orange-300 dark:border-orange-800/80', textCls: 'text-orange-600 dark:text-orange-400', chipActive: 'bg-orange-600 text-white border-orange-600' },
+      { id: 'sole_meli', holder: 'Sole', label: 'MeLi Sole', autoDebit: false, badge: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300', bar: 'bg-amber-500', cardCls: 'border-amber-300 dark:border-amber-800/80', textCls: 'text-amber-600 dark:text-amber-400', chipActive: 'bg-amber-500 text-white border-amber-500' },
+      { id: 'gus_visa', holder: 'Gustavo', label: 'VISA Gus', autoDebit: true, badge: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300', bar: 'bg-violet-500', cardCls: 'border-violet-300 dark:border-violet-800/80', textCls: 'text-violet-600 dark:text-violet-400', chipActive: 'bg-violet-600 text-white border-violet-600' },
+      { id: 'gus_mc', holder: 'Gustavo', label: 'Mastercard Gus', autoDebit: true, badge: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300', bar: 'bg-rose-500', cardCls: 'border-rose-300 dark:border-rose-800/80', textCls: 'text-rose-600 dark:text-rose-400', chipActive: 'bg-rose-600 text-white border-rose-600' },
+      { id: 'gus_meli', holder: 'Gustavo', label: 'MeLi Gus', autoDebit: false, badge: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300', bar: 'bg-emerald-500', cardCls: 'border-emerald-300 dark:border-emerald-800/80', textCls: 'text-emerald-600 dark:text-emerald-400', chipActive: 'bg-emerald-600 text-white border-emerald-600' }
     ];
 
     function setSyncStatus(text, isOk = true) {
@@ -557,9 +558,14 @@
         },
         cardDatesByMonth: {}, // { "YYYY-MM": { [cardId]: { closeDay, dueDay } } }
         cardDates: {}, // { [cardId]: { closeDate: "YYYY-MM-DD", dueDate: "YYYY-MM-DD" } }
+        cardPaidByMonth: {}, // { "YYYY-MM": { [cardId]: boolean } }
         cardPurchases: [], // { id, desc, cardId, installmentAmount, totalInstallments, startMonth, startYear }
         monthlyRecords: {} // { "YYYY-MM": { own: { [id]: { status, paid, amount, dueDate } } } }
       };
+    }
+
+    function isCardPaid(cardId, monthKey = getMonthKey()) {
+      return !!(state.cardPaidByMonth && state.cardPaidByMonth[monthKey] && state.cardPaidByMonth[monthKey][cardId]);
     }
 
     function getMonthKey(year = state.activeYear, month = state.activeMonth) {
@@ -711,6 +717,9 @@
         if (!merged.cardDates || typeof merged.cardDates !== 'object') {
           merged.cardDates = {};
         }
+        if (!merged.cardPaidByMonth || typeof merged.cardPaidByMonth !== 'object') {
+          merged.cardPaidByMonth = {};
+        }
         // Migración suave si existía el campo único anterior "remanente"
         if (merged.incomes) {
           if (merged.incomes.remanenteGus === undefined) merged.incomes.remanenteGus = Number(merged.incomes.remanente) || 0;
@@ -840,14 +849,110 @@
     }
     window.closeModal = closeModal;
 
-    function updateNotifIcon() {
-      const icon = document.getElementById('notifBtnIcon');
-      if (!icon) return;
-      const granted = ('Notification' in window) && Notification.permission === 'granted';
-      icon.className = granted ? 'fa-solid fa-bell text-sm text-emerald-600 dark:text-emerald-400' : 'fa-regular fa-bell text-sm';
+    function getDueAlerts(daysAhead = 3) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const alerts = [];
+
+      const pushIfDue = (label, group, dueDate, isPaid) => {
+        if (isPaid || !dueDate) return;
+        const [y, m, d] = dueDate.split('-').map(Number);
+        if (!y || !m || !d) return;
+        const due = new Date(y, m - 1, d);
+        const diffDays = Math.round((due - today) / 86400000);
+        if (diffDays <= daysAhead) {
+          const when = diffDays < 0
+            ? `Vencido (${Math.abs(diffDays)}d)`
+            : diffDays === 0
+              ? 'Vence hoy'
+              : diffDays === 1
+                ? 'Mañana'
+                : `En ${diffDays} días`;
+          alerts.push({ label, group, dueDate, diffDays, when });
+        }
+      };
+
+      // 1. Gastos propios del mes actual
+      (state.ownItems || []).forEach(item => {
+        const rec = getOwnRecord(item);
+        const isPaid = rec.status === 'Pagado' || !!rec.paid;
+        pushIfDue(item.name, 'Mes Actual', rec.dueDate, isPaid);
+      });
+
+      // 2. Tarjetas de crédito (usando la fecha de vencimiento configurada)
+      const mKey = getMonthKey();
+      CARDS.forEach(c => {
+        const { dueDate } = getCardDates(c.id);
+        const isPaid = isCardPaid(c.id, mKey);
+        pushIfDue(c.label, 'Tarjetas', dueDate, isPaid);
+      });
+
+      // 3. EBBE
+      (state.ebbeItems || []).forEach(item => {
+        pushIfDue(item.name, 'EBBE', item.dueDate, item.status === 'Pagado');
+      });
+
+      return alerts.sort((a, b) => a.diffDays - b.diffDays);
     }
 
-    function checkAndNotifyDueItems(force = false) {
+    function updateNotifIcon() {
+      const icon = document.getElementById('notifBtnIcon');
+      const badge = document.getElementById('notifBadge');
+      if (icon) {
+        const granted = ('Notification' in window) && Notification.permission === 'granted';
+        icon.className = granted ? 'fa-solid fa-bell text-sm text-emerald-600 dark:text-emerald-400' : 'fa-regular fa-bell text-sm';
+      }
+      if (badge) {
+        const count = getDueAlerts(3).length;
+        if (count > 0) {
+          badge.textContent = count > 9 ? '9+' : String(count);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    function openDueAlertsModal(alerts, permStatus) {
+      const statusBadge = permStatus === 'granted'
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check"></i> Push activo</span>`
+        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300"><i class="fa-solid fa-bell-slash"></i> Push desactivado en Android</span>`;
+
+      const listHtml = alerts.length === 0
+        ? `<div class="py-6 text-center text-xs text-slate-400">No tenés vencimientos en los próximos 3 días. 🎉</div>`
+        : alerts.map(a => `
+            <div class="flex items-center justify-between gap-2 py-2 border-b border-cream-200 dark:border-slate-800 text-xs">
+              <div>
+                <div class="font-bold">${a.label}</div>
+                <div class="text-[10px] text-slate-400">${a.group} • ${formatShortDate(a.dueDate)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                a.diffDays < 0
+                  ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+                  : 'bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300'
+              }">${a.when}</span>
+            </div>
+          `).join('');
+
+      openModal('Próximos vencimientos (3 días)', `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            ${statusBadge}
+            <span class="text-[11px] text-slate-400">${alerts.length} alerta${alerts.length === 1 ? '' : 's'}</span>
+          </div>
+          <div class="max-h-64 overflow-y-auto">${listHtml}</div>
+          ${permStatus !== 'granted' ? `
+            <p class="text-[11px] text-cream-800/70 dark:text-slate-400">
+              Para recibir alertas en segundo plano, activá <strong>Notificaciones</strong> desde <em>Ajustes de Android → Apps → OIKOS → Notificaciones</em>.
+            </p>` : ''}
+          <div class="flex justify-end pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Entendido</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function checkAndNotifyDueItems(force = false) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -855,58 +960,41 @@
       const lastKey = localStorage.getItem('finanzas_last_notif_date');
       if (!force && lastKey === todayKey) return;
 
-      const alerts = [];
-      (state.ownItems || []).forEach(item => {
-        const rec = getOwnRecord(item);
-        if (rec.paid || rec.status === 'Pagado' || !rec.dueDate) return;
-        const [y, m, d] = rec.dueDate.split('-').map(Number);
-        if (!y || !m || !d) return;
-        const diffDays = Math.round((new Date(y, m - 1, d) - today) / 86400000);
-        if (diffDays <= 2) {
-          const when = diffDays < 0 ? `Vencido hace ${Math.abs(diffDays)}d` : (diffDays === 0 ? 'Vence HOY' : `Vence en ${diffDays}d`);
-          alerts.push(`${item.name}: ${when}`);
-        }
-      });
-      (state.ebbeItems || []).forEach(item => {
-        if (item.status === 'Pagado' || !item.dueDate) return;
-        const [y, m, d] = item.dueDate.split('-').map(Number);
-        if (!y || !m || !d) return;
-        const diffDays = Math.round((new Date(y, m - 1, d) - today) / 86400000);
-        if (diffDays <= 2) {
-          const when = diffDays < 0 ? `Vencido hace ${Math.abs(diffDays)}d` : (diffDays === 0 ? 'Vence HOY' : `Vence en ${diffDays}d`);
-          alerts.push(`[EBBE] ${item.name}: ${when}`);
-        }
-      });
-
+      const alerts = getDueAlerts(3);
       if (alerts.length > 0) {
-        const body = alerts.slice(0, 4).join('\n') + (alerts.length > 4 ? `\n+ ${alerts.length - 4} más...` : '');
-        new Notification('Finanzas Gus & Sole — Vencimientos', { body });
+        const lines = alerts.map(a => `${a.group === 'EBBE' ? '[EBBE] ' : ''}${a.label}: ${a.when}`);
+        const body = lines.slice(0, 4).join('\n') + (lines.length > 4 ? `\n+ ${lines.length - 4} más...` : '');
+        await showSystemNotification('OIKOS — Vencimientos próximos', body);
         localStorage.setItem('finanzas_last_notif_date', todayKey);
       } else if (force) {
-        new Notification('Finanzas Gus & Sole', { body: 'No tenés vencimientos en los próximos 2 días.' });
+        await showSystemNotification('OIKOS — Todo al día', 'No tenés vencimientos en los próximos 3 días.');
       }
     }
 
     async function requestDueNotifications() {
+      const alerts = getDueAlerts(3);
       if (!('Notification' in window)) {
-        showToast('Este navegador no soporta notificaciones');
+        openDueAlertsModal(alerts, 'unsupported');
         return;
       }
       if (Notification.permission === 'granted') {
         await registerPushToken();
-        checkAndNotifyDueItems(true);
-        showToast('Alertas push activas');
+        await checkAndNotifyDueItems(true);
+        openDueAlertsModal(alerts, 'granted');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        openDueAlertsModal(alerts, 'denied');
         return;
       }
       const perm = await Notification.requestPermission();
       updateNotifIcon();
       if (perm === 'granted') {
         await registerPushToken();
-        checkAndNotifyDueItems(true);
+        await checkAndNotifyDueItems(true);
         showToast('Notificaciones push activadas');
-      } else {
-        showToast('Permiso de notificaciones denegado');
       }
+      openDueAlertsModal(alerts, perm);
     }
 
     async function registerPushToken() {
@@ -1047,6 +1135,7 @@
       if (mLabel) mLabel.textContent = label;
       const hmLabel = document.getElementById('headerActiveMonth');
       if (hmLabel) hmLabel.textContent = label;
+      updateNotifIcon();
       if (currentTab === 'mes' && typeof renderMesTab === 'function') renderMesTab();
       if (currentTab === 'tarjetas' && typeof renderTarjetasTab === 'function') renderTarjetasTab();
       if (currentTab === 'ebbe' && typeof renderEbbeTab === 'function') renderEbbeTab();
@@ -1099,10 +1188,43 @@
       }
 
       // KPIs
-      const items = (state.ownItems || []).map(item => {
-        const rec = getOwnRecord(item);
-        return { ...item, ...rec };
+      const curY = state.activeYear;
+      const curM = state.activeMonth;
+      const mKey = getMonthKey(curY, curM);
+      const cardMonthItems = CARDS.map(c => {
+        const total = (state.cardPurchases || [])
+          .filter(p => p.cardId === c.id)
+          .reduce((acc, p) => {
+            const diff = monthDiff(p.startYear, p.startMonth, curY, curM);
+            const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
+            return active ? acc + (Number(p.installmentAmount) || 0) : acc;
+          }, 0);
+        const { dueDate } = getCardDates(c.id);
+        const paid = isCardPaid(c.id, mKey);
+        return {
+          id: `card_${c.id}`,
+          cardId: c.id,
+          isCard: true,
+          name: c.label,
+          category: 'Tarjetas',
+          account: c.holder,
+          frequency: 'Mensual',
+          amount: total,
+          dueDate: dueDate || '',
+          autoDebit: !!c.autoDebit,
+          paid,
+          status: paid ? 'Pagado' : 'Pendiente',
+          overdueFromMonth: ''
+        };
       });
+
+      const items = [
+        ...(state.ownItems || []).map(item => {
+          const rec = getOwnRecord(item);
+          return { ...item, ...rec, isCard: false };
+        }),
+        ...cardMonthItems
+      ];
       const totalGastos = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
       const totalPagado = items.filter(i => i.status === 'Pagado' || i.paid).reduce((a, b) => a + (Number(b.amount) || 0), 0);
       const totalPendiente = totalGastos - totalPagado;
@@ -1214,46 +1336,58 @@
           <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                <input type="checkbox" data-own-check="${item.id}" ${isPaid ? 'checked' : ''} class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
+                <input type="checkbox" ${item.isCard ? `data-card-month-check="${item.cardId}"` : `data-own-check="${item.id}"`} ${isPaid ? 'checked' : ''} class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-bold text-sm ${isPaid ? 'text-emerald-900 dark:text-emerald-200 line-through decoration-emerald-500/60' : ''}">${item.name}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300">${item.category}</span>
-                    ${item.autoDebit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : ''}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.isCard ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300' : 'bg-cream-100 dark:bg-slate-800 text-cream-800/80 dark:text-slate-300'}">${item.category}</span>
+                    ${item.autoDebit ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : (item.isCard ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">Pago Manual</span>` : '')}
                     ${getDueUrgencyBadge(item.dueDate, isPaid, item.overdueFromMonth)}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cream-800/70 dark:text-slate-400">
                     ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
-                    ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.dueDate}</span>` : ''}
+                    ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${item.isCard ? formatShortDate(item.dueDate) : item.dueDate}</span>` : ''}
                     <span>${item.frequency || 'Mensual'}</span>
                   </div>
                 </div>
               </div>
               <div class="w-24 sm:w-28 shrink-0">
-                <div class="relative">
-                  <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
-                  <input type="number" inputmode="decimal" data-own-amount="${item.id}" value="${item.amount || ''}" placeholder="0" class="w-full pl-5 pr-2 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />
-                </div>
+                ${item.isCard
+                  ? `<div class="py-1.5 px-2 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-extrabold text-right text-indigo-600 dark:text-indigo-400">${fmtMoney(item.amount)}</div>`
+                  : `<div class="relative">
+                      <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">$</span>
+                      <input type="number" inputmode="decimal" data-own-amount="${item.id}" value="${item.amount || ''}" placeholder="0" class="w-full pl-5 pr-2 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-right" />
+                    </div>`
+                }
               </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-cream-100 dark:border-slate-800/70">
               <div class="flex flex-wrap items-center gap-1.5">
-                ${item.account && item.account !== 'X' ? `
-                  <button type="button" data-own-copy="${item.account}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 hover:bg-cream-200 dark:hover:bg-slate-700 text-[11px] font-semibold flex items-center gap-1">
-                    <i class="fa-regular fa-copy"></i> Copiar
-                  </button>` : ''}
-                ${item.url ? `
-                  <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ir a pagar
-                  </a>` : ''}
-                <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
-                  <i class="fa-solid fa-pen text-[10px]"></i>
-                </button>
+                ${item.isCard ? `
+                  <button type="button" data-card-month-edit-due="${item.cardId}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-[10px]"></i> Fecha venc.
+                  </button>
+                  <button type="button" data-card-month-go-tab="tarjetas" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-credit-card text-[10px]"></i> Ver consumos
+                  </button>
+                ` : `
+                  ${item.account && item.account !== 'X' ? `
+                    <button type="button" data-own-copy="${item.account}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 hover:bg-cream-200 dark:hover:bg-slate-700 text-[11px] font-semibold flex items-center gap-1">
+                      <i class="fa-regular fa-copy"></i> Copiar
+                    </button>` : ''}
+                  ${item.url ? `
+                    <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Ir a pagar
+                    </a>` : ''}
+                  <button type="button" data-own-edit="${item.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 dark:bg-slate-800 text-[11px] font-semibold">
+                    <i class="fa-solid fa-pen text-[10px]"></i>
+                  </button>
+                `}
               </div>
-              <select data-own-status="${item.id}" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(status)}">
+              <select ${item.isCard ? `data-card-month-status="${item.cardId}"` : `data-own-status="${item.id}"`} class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${getStatusBadgeClass(status)}">
                 <option value="Pendiente" ${status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
-                <option value="Avisado" ${status === 'Avisado' ? 'selected' : ''}>Avisado</option>
+                ${item.isCard ? '' : `<option value="Avisado" ${status === 'Avisado' ? 'selected' : ''}>Avisado</option>`}
                 <option value="Pagado" ${status === 'Pagado' ? 'selected' : ''}>Pagado</option>
               </select>
             </div>
@@ -1261,6 +1395,34 @@
         `;
       }).join('');
 
+      listEl.querySelectorAll('[data-card-month-check]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const cardId = chk.dataset.cardMonthCheck;
+          const mKey = getMonthKey();
+          if (!state.cardPaidByMonth) state.cardPaidByMonth = {};
+          if (!state.cardPaidByMonth[mKey]) state.cardPaidByMonth[mKey] = {};
+          state.cardPaidByMonth[mKey][cardId] = chk.checked;
+          saveState();
+          renderMesTab();
+        });
+      });
+      listEl.querySelectorAll('[data-card-month-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const cardId = sel.dataset.cardMonthStatus;
+          const mKey = getMonthKey();
+          if (!state.cardPaidByMonth) state.cardPaidByMonth = {};
+          if (!state.cardPaidByMonth[mKey]) state.cardPaidByMonth[mKey] = {};
+          state.cardPaidByMonth[mKey][cardId] = sel.value === 'Pagado';
+          saveState();
+          renderMesTab();
+        });
+      });
+      listEl.querySelectorAll('[data-card-month-edit-due]').forEach(btn => {
+        btn.addEventListener('click', () => openCardDueModal(btn.dataset.cardMonthEditDue));
+      });
+      listEl.querySelectorAll('[data-card-month-go-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab('tarjetas'));
+      });
       listEl.querySelectorAll('[data-own-check]').forEach(chk => {
         chk.addEventListener('change', () => {
           const it = state.ownItems.find(x => x.id === chk.dataset.ownCheck);
@@ -1495,6 +1657,18 @@
     }
 
     function renderTarjetasTab() {
+      // Ordenar las tarjetas según su fecha de vencimiento (más cercana a más lejana)
+      const sortedCards = [...CARDS].sort((a, b) => {
+        const da = getCardDates(a.id).dueDate || '';
+        const db = getCardDates(b.id).dueDate || '';
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return da.localeCompare(db);
+      });
+      const cardOrderMap = {};
+      sortedCards.forEach((c, idx) => { cardOrderMap[c.id] = idx; });
+
       // Holder buttons
       document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
         const active = cardHolderFilter === btn.dataset.holder;
@@ -1503,7 +1677,7 @@
         }`;
       });
 
-      const visibleCards = CARDS.filter(c => cardHolderFilter === 'Todas' || c.holder === cardHolderFilter);
+      const visibleCards = sortedCards.filter(c => cardHolderFilter === 'Todas' || c.holder === cardHolderFilter);
       if (cardSpecificFilter !== 'Todas' && !visibleCards.some(c => c.id === cardSpecificFilter)) {
         cardSpecificFilter = 'Todas';
       }
@@ -1520,10 +1694,10 @@
         });
       });
 
-      // 6 Cards badges with current month total
+      // 6 Cards badges with current month total (ordered by dueDate)
       const curY = state.activeYear;
       const curM = state.activeMonth;
-      document.getElementById('cardsBadgesGrid').innerHTML = CARDS.map(c => {
+      document.getElementById('cardsBadgesGrid').innerHTML = sortedCards.map(c => {
         const total = state.cardPurchases
           .filter(p => p.cardId === c.id)
           .reduce((acc, p) => {
@@ -1532,14 +1706,28 @@
             return active ? acc + (Number(p.installmentAmount) || 0) : acc;
           }, 0);
         const { closeDate, dueDate } = getCardDates(c.id);
-        const dueUrgency = getDueUrgencyBadge(dueDate, false);
+        const isPaid = !c.autoDebit && isCardPaid(c.id);
+        const dueUrgency = getDueUrgencyBadge(dueDate, isPaid);
         return `
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${c.cardCls} p-3 flex flex-col justify-between gap-1.5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${isPaid ? 'border-emerald-400 dark:border-emerald-600' : c.cardCls} p-3 flex flex-col justify-between gap-1.5">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[11px] font-bold ${c.textCls}">${c.label}</span>
-              <i class="fa-solid fa-bolt text-[9px] ${c.textCls}" title="Débito Automático"></i>
+              ${c.autoDebit
+                ? `<i class="fa-solid fa-bolt text-[9px] ${c.textCls}" title="Débito Automático"></i>`
+                : `<i class="fa-solid fa-hand-pointer text-[9px] ${isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}" title="Pago Manual"></i>`
+              }
             </div>
             <div class="text-sm font-extrabold ${c.textCls}">${fmtMoney(total)}</div>
+            ${!c.autoDebit ? `
+              <button type="button" data-toggle-card-paid="${c.id}" class="w-full py-1 px-2 rounded-lg text-[10px] font-bold flex items-center justify-center gap-1 transition ${
+                isPaid
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 hover:opacity-85'
+              }">
+                <i class="fa-solid ${isPaid ? 'fa-check' : 'fa-circle-check'} text-[9px]"></i>
+                ${isPaid ? 'Pagada' : 'Marcar pagada'}
+              </button>
+            ` : `<span class="text-[9px] font-semibold text-slate-400"><i class="fa-solid fa-bolt mr-0.5"></i> Débito automático</span>`}
             ${dueUrgency ? `<div class="mt-0.5">${dueUrgency}</div>` : ''}
             <button type="button" data-edit-card-due="${c.id}" class="mt-0.5 text-left text-[10px] font-medium flex items-center justify-between gap-1 text-cream-800/70 dark:text-slate-400 hover:opacity-80 transition" title="Editar cierre y vencimiento">
               <span class="flex flex-col leading-tight">
@@ -1552,32 +1740,49 @@
         `;
       }).join('');
 
+      document.querySelectorAll('[data-toggle-card-paid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cardId = btn.dataset.toggleCardPaid;
+          const mKey = getMonthKey();
+          if (!state.cardPaidByMonth) state.cardPaidByMonth = {};
+          if (!state.cardPaidByMonth[mKey]) state.cardPaidByMonth[mKey] = {};
+          const nextVal = !state.cardPaidByMonth[mKey][cardId];
+          state.cardPaidByMonth[mKey][cardId] = nextVal;
+          saveState();
+          renderTarjetasTab();
+          const card = CARDS.find(c => c.id === cardId);
+          showToast(nextVal ? `${card ? card.label : 'Tarjeta'} marcada como pagada` : `${card ? card.label : 'Tarjeta'} marcada como pendiente`);
+        });
+      });
+
       document.querySelectorAll('[data-edit-card-due]').forEach(btn => {
         btn.addEventListener('click', () => openCardDueModal(btn.dataset.editCardDue));
       });
 
       // 6-Month Projection
-      const filteredPurchases = state.cardPurchases.filter(p => {
-        const card = CARDS.find(c => c.id === p.cardId);
-        if (!card) return false;
-        if (cardHolderFilter !== 'Todas' && card.holder !== cardHolderFilter) return false;
-        if (cardSpecificFilter !== 'Todas' && card.id !== cardSpecificFilter) return false;
-        return true;
-      });
+      const filteredPurchases = state.cardPurchases
+        .filter(p => {
+          const card = CARDS.find(c => c.id === p.cardId);
+          if (!card) return false;
+          if (cardHolderFilter !== 'Todas' && card.holder !== cardHolderFilter) return false;
+          if (cardSpecificFilter !== 'Todas' && card.id !== cardSpecificFilter) return false;
+          return true;
+        })
+        .sort((a, b) => (cardOrderMap[a.cardId] ?? 99) - (cardOrderMap[b.cardId] ?? 99));
 
       let projHtml = '';
       for (let i = 0; i < 6; i++) {
         const d = new Date(curY, curM + i, 1);
-        const y = d.getFullYear();
-        const m = d.getMonth();
+        const py = d.getFullYear();
+        const pm = d.getMonth();
         const sum = filteredPurchases.reduce((acc, p) => {
-          const diff = monthDiff(p.startYear, p.startMonth, y, m);
+          const diff = monthDiff(p.startYear, p.startMonth, py, pm);
           const active = p.isRecurring ? diff >= 0 : (diff >= 0 && diff < p.totalInstallments);
           return active ? acc + (Number(p.installmentAmount) || 0) : acc;
         }, 0);
         projHtml += `
-          <div class="rounded-xl p-3 border ${i === 0 ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800' : 'bg-cream-50 dark:bg-slate-950/60 border-cream-200 dark:border-slate-800'}">
-            <div class="text-[10px] uppercase font-semibold text-cream-800/70 dark:text-slate-400">${MONTH_NAMES[m].slice(0,3)} ${y}</div>
+          <div class="rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">${MONTH_NAMES[pm].slice(0, 3)} ${String(py).slice(2)}</div>
             <div class="text-sm sm:text-base font-extrabold mt-1 ${sum > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}">${fmtMoney(sum)}</div>
           </div>
         `;
