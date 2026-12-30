@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Finanzas Gus &amp; Sole</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>OIKOS — Finanzas Gus &amp; Sole</title>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Font Awesome for crisp icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
   <script>
     tailwind.config = {
@@ -66,9 +70,7 @@
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <!-- Brand -->
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-wallet text-base"></i>
-        </div>
+        <img src="./icon.png" alt="OIKOS" class="w-9 h-9 rounded-xl object-cover shadow-sm" />
         <div class="leading-tight">
           <h1 class="font-bold text-sm sm:text-base tracking-tight">Finanzas Gus &amp; Sole</h1>
           <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
@@ -99,6 +101,9 @@
         <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300" title="Sincronización con la nube">
           <i class="fa-solid fa-cloud"></i> <span id="syncStatusText">Sincronizado</span>
         </span>
+        <button id="notifBtn" title="Activar notificaciones de vencimiento" class="w-9 h-9 rounded-xl bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-800 flex items-center justify-center text-cream-800 dark:text-amber-300 hover:opacity-85 transition">
+          <i id="notifBtnIcon" class="fa-regular fa-bell text-sm"></i>
+        </button>
         <button id="logoutBtn" title="Cerrar sesión" class="hidden w-9 h-9 rounded-xl bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-800 items-center justify-center text-cream-800 dark:text-rose-300 hover:opacity-85 transition">
           <i class="fa-solid fa-right-from-bracket text-sm"></i>
         </button>
@@ -319,7 +324,8 @@
       </div>
 
       <!-- Quick Actions -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <button id="cfgNotifBtn" class="px-3.5 py-2.5 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-regular fa-bell"></i> Alertas 2 días antes</button>
         <button id="cfgThemeToggleBtn" class="px-3.5 py-2.5 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-circle-half-stroke"></i> Cambiar tema</button>
         <button id="cfgResetMonthBtn" class="px-3.5 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i> Reiniciar pagos del mes</button>
         <button id="cfgExportJsonBtn" class="px-3.5 py-2.5 rounded-xl bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-xs font-semibold flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i> Exportar JSON</button>
@@ -372,9 +378,7 @@
   <div id="loginOverlay" class="fixed inset-0 z-[70] bg-cream-50 dark:bg-slate-950 flex items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-cream-200 dark:border-slate-800 p-6 shadow-2xl space-y-5">
       <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-sm">
-          <i class="fa-solid fa-wallet text-xl"></i>
-        </div>
+        <img src="./icon.png" alt="OIKOS" class="w-16 h-16 rounded-2xl object-cover mx-auto shadow-md" />
         <h2 class="font-extrabold text-xl tracking-tight">Finanzas Gus &amp; Sole</h2>
         <p class="text-xs text-cream-800/70 dark:text-slate-400">Iniciá sesión para sincronizar tus datos</p>
       </div>
@@ -409,6 +413,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDI0FGRllMbh7Fqn2Bmj_CeNlDnCjcWedc",
@@ -423,6 +428,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const stateDocRef = doc(db, "finanzas", "gus_sole");
+    const FCM_VAPID_KEY = "PEGAR_AQUI_TU_VAPID_KEY"; // Project Settings -> Cloud Messaging -> Web Push certificates
+    let fcmMessaging = null;
 
     let currentUser = null;
     let unsubscribeSnapshot = null;
@@ -776,33 +783,106 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function openModal(title, bodyHtml, onReady) {
-      const backdrop = document.getElementById('modalBackdrop');
-      const titleEl = document.getElementById('modalTitle');
-      const bodyEl = document.getElementById('modalBody');
-      if (!backdrop || !titleEl || !bodyEl) return;
-      titleEl.textContent = title;
-      bodyEl.innerHTML = bodyHtml;
-      backdrop.classList.remove('hidden');
-      if (typeof onReady === 'function') onReady();
+    function updateNotifIcon() {
+      const icon = document.getElementById('notifBtnIcon');
+      if (!icon) return;
+      const granted = ('Notification' in window) && Notification.permission === 'granted';
+      icon.className = granted ? 'fa-solid fa-bell text-sm text-emerald-600 dark:text-emerald-400' : 'fa-regular fa-bell text-sm';
     }
 
-    function closeModal() {
-      const backdrop = document.getElementById('modalBackdrop');
-      if (backdrop) backdrop.classList.add('hidden');
+    function checkAndNotifyDueItems(force = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const lastKey = localStorage.getItem('finanzas_last_notif_date');
+      if (!force && lastKey === todayKey) return;
+
+      const alerts = [];
+      (state.ownItems || []).forEach(item => {
+        const rec = getOwnRecord(item);
+        if (rec.paid || rec.status === 'Pagado' || !rec.dueDate) return;
+        const [y, m, d] = rec.dueDate.split('-').map(Number);
+        if (!y || !m || !d) return;
+        const diffDays = Math.round((new Date(y, m - 1, d) - today) / 86400000);
+        if (diffDays <= 2) {
+          const when = diffDays < 0 ? `Vencido hace ${Math.abs(diffDays)}d` : (diffDays === 0 ? 'Vence HOY' : `Vence en ${diffDays}d`);
+          alerts.push(`${item.name}: ${when}`);
+        }
+      });
+      (state.ebbeItems || []).forEach(item => {
+        if (item.status === 'Pagado' || !item.dueDate) return;
+        const [y, m, d] = item.dueDate.split('-').map(Number);
+        if (!y || !m || !d) return;
+        const diffDays = Math.round((new Date(y, m - 1, d) - today) / 86400000);
+        if (diffDays <= 2) {
+          const when = diffDays < 0 ? `Vencido hace ${Math.abs(diffDays)}d` : (diffDays === 0 ? 'Vence HOY' : `Vence en ${diffDays}d`);
+          alerts.push(`[EBBE] ${item.name}: ${when}`);
+        }
+      });
+
+      if (alerts.length > 0) {
+        const body = alerts.slice(0, 4).join('\n') + (alerts.length > 4 ? `\n+ ${alerts.length - 4} más...` : '');
+        new Notification('Finanzas Gus & Sole — Vencimientos', { body });
+        localStorage.setItem('finanzas_last_notif_date', todayKey);
+      } else if (force) {
+        new Notification('Finanzas Gus & Sole', { body: 'No tenés vencimientos en los próximos 2 días.' });
+      }
     }
-    window.closeModal = closeModal;
+
+    async function requestDueNotifications() {
+      if (!('Notification' in window)) {
+        showToast('Este navegador no soporta notificaciones');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        await registerPushToken();
+        checkAndNotifyDueItems(true);
+        showToast('Alertas push activas');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateNotifIcon();
+      if (perm === 'granted') {
+        await registerPushToken();
+        checkAndNotifyDueItems(true);
+        showToast('Notificaciones push activadas');
+      } else {
+        showToast('Permiso de notificaciones denegado');
+      }
+    }
+
+    async function registerPushToken() {
+      try {
+        if (!('serviceWorker' in navigator)) return;
+        const supported = await isSupported();
+        if (!supported) return;
+        const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+        if (!fcmMessaging) fcmMessaging = getMessaging(app);
+        if (!FCM_VAPID_KEY || FCM_VAPID_KEY.includes('PEGAR_AQUI')) return;
+        const token = await getToken(fcmMessaging, { vapidKey: FCM_VAPID_KEY, serviceWorkerRegistration: reg });
+        if (token) {
+          if (!Array.isArray(state.fcmTokens)) state.fcmTokens = [];
+          if (!state.fcmTokens.includes(token)) {
+            state.fcmTokens.push(token);
+            saveState();
+          }
+        }
+      } catch (err) {
+        console.warn('No se pudo registrar el token push:', err);
+      }
+    }
 
     function getStatusBadgeClass(status) {
       switch (status) {
         case 'Pagado':
-          return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
+          return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
         case 'Avisado':
-          return 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+          return 'bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-700';
         case 'Plata pedida':
-          return 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800';
+          return 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700';
         default:
-          return 'bg-yellow-100 dark:bg-yellow-950/70 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-800';
+          return 'bg-yellow-100 dark:bg-yellow-950/70 text-yellow-800 dark:text-yellow-300 border-yellow-300 dark:border-yellow-700';
       }
     }
 
@@ -1503,6 +1583,49 @@
         });
       });
     }
+
+    function openCardDueModal(cardId) {
+      const card = CARDS.find(c => c.id === cardId);
+      if (!card) return;
+      if (!state.cardDueDays) state.cardDueDays = {};
+      if (!state.cardCloseDays) state.cardCloseDays = {};
+      const currentClose = state.cardCloseDays[cardId] || '';
+      const currentDue = state.cardDueDays[cardId] || '';
+
+      openModal(`Cierre y vencimiento — ${card.label}`, `
+        <form id="cardDueForm" class="space-y-3 text-xs sm:text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Día de cierre (1-31)</span>
+              <input name="closeDay" type="number" min="1" max="31" placeholder="Ej. 5" value="${currentClose}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 font-bold" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-semibold text-slate-400">Día de vencimiento (1-31)</span>
+              <input name="dueDay" type="number" min="1" max="31" placeholder="Ej. 15" value="${currentDue}" class="mt-1 w-full px-3 py-2 rounded-xl bg-cream-50 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 font-bold" />
+            </label>
+          </div>
+          <p class="text-[11px] text-cream-800/70 dark:text-slate-400">Dejá un campo vacío si querés borrarlo.</p>
+          <div class="flex justify-end gap-2 pt-3 border-t border-cream-200 dark:border-slate-800">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Guardar</button>
+          </div>
+        </form>
+      `, () => {
+        document.getElementById('cardDueForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const closeVal = fd.get('closeDay').trim();
+          const dueVal = fd.get('dueDay').trim();
+          state.cardCloseDays[cardId] = closeVal ? String(Math.max(1, Math.min(31, Number(closeVal)))) : '';
+          state.cardDueDays[cardId] = dueVal ? String(Math.max(1, Math.min(31, Number(dueVal)))) : '';
+          saveState();
+          closeModal();
+          renderTarjetasTab();
+          showToast('Cierre y vencimiento guardados');
+        });
+      });
+    }
+
     function openAddCardPurchaseModal(editId = null) {
       const existing = editId ? state.cardPurchases.find(p => p.id === editId) : null;
       const item = existing || {
@@ -1861,114 +1984,20 @@
       // Theme buttons
       document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
       document.getElementById('cfgThemeToggleBtn').addEventListener('click', toggleTheme);
+      document.getElementById('notifBtn').addEventListener('click', requestDueNotifications);
+      document.getElementById('cfgNotifBtn').addEventListener('click', requestDueNotifications);
+      updateNotifIcon();
+      if (('Notification' in window) && Notification.permission === 'granted') {
+        setTimeout(() => checkAndNotifyDueItems(false), 1200);
+      }
 
-      // Modal close
-      document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
-      // Solo se cierra con la cruz (X), Cancelar o Guardar (no al tocar afuera)
-
-      // Month switcher
-      document.getElementById('prevMonthBtn').addEventListener('click', () => {
-        const d = new Date(state.activeYear, state.activeMonth - 1, 1);
-        state.activeMonth = d.getMonth();
-        state.activeYear = d.getFullYear();
-        saveState();
-        renderCurrentTab();
-      });
-      document.getElementById('nextMonthBtn').addEventListener('click', () => {
-        const d = new Date(state.activeYear, state.activeMonth + 1, 1);
-        state.activeMonth = d.getMonth();
-        state.activeYear = d.getFullYear();
-        saveState();
-        renderCurrentTab();
-      });
-
-      // Incomes
-      document.getElementById('toggleIncomesBtn').addEventListener('click', () => {
-        state.hideIncomes = !state.hideIncomes;
-        saveState();
-        renderMesTab();
-      });
-      document.getElementById('inputSueldoGus').addEventListener('input', e => {
-        state.incomes.sueldoGus = Number(e.target.value) || 0;
-        saveState();
-        renderMesTab();
-      });
-      document.getElementById('inputSueldoSole').addEventListener('input', e => {
-        state.incomes.sueldoSole = Number(e.target.value) || 0;
-        saveState();
-        renderMesTab();
-      });
-      document.getElementById('inputRemanenteGus').addEventListener('input', e => {
-        state.incomes.remanenteGus = Number(e.target.value) || 0;
-        saveState();
-        renderMesTab();
-      });
-      document.getElementById('inputRemanenteSole').addEventListener('input', e => {
-        state.incomes.remanenteSole = Number(e.target.value) || 0;
-        saveState();
-        renderMesTab();
-      });
-      document.getElementById('clearMonthDataBtn').addEventListener('click', () => {
-        openModal(`Borrar datos de ${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`, `
-          <p class="text-xs sm:text-sm text-cream-800/80 dark:text-slate-300">Esto va a dejar en <strong>$0</strong> los sueldos, remanentes, extras y destildar todos los pagos de este mes. <strong>No borra</strong> tu lista de servicios, impuestos, links ni categorías.</p>
-          <div class="flex justify-end gap-2 pt-4">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-cream-100 dark:bg-slate-800 text-xs font-semibold">Cancelar</button>
-            <button id="confirmClearMonthBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Sí, borrar mes</button>
-          </div>
-        `, () => {
-          document.getElementById('confirmClearMonthBtn').addEventListener('click', () => {
-            state.incomes.sueldoGus = 0;
-            state.incomes.sueldoSole = 0;
-            state.incomes.remanenteGus = 0;
-            state.incomes.remanenteSole = 0;
-            state.incomes.extras = [];
-            const activeKey = getMonthKey();
-            if (!state.monthlyRecords) state.monthlyRecords = {};
-            state.monthlyRecords[activeKey] = { own: {} };
-            saveState();
-            closeModal();
-            renderMesTab();
-            showToast('Datos del mes limpiados');
-          });
-        });
-      });
-      document.getElementById('addExtraIncomeBtn').addEventListener('click', openExtrasModal);
-      document.getElementById('viewExtraIncomeBtn').addEventListener('click', openExtrasModal);
-      // Search & Sort & Add own
-      document.getElementById('searchOwnInput').addEventListener('input', e => {
-        ownSearch = e.target.value;
-        renderMesTab();
-      });
-      document.getElementById('ownSortSelect').addEventListener('change', e => {
-        ownSort = e.target.value;
-        renderMesTab();
-      });
-      document.getElementById('ebbeSortSelect').addEventListener('change', e => {
-        ebbeSort = e.target.value;
-        renderEbbeTab();
-      });
-      document.getElementById('openAddOwnModalBtn').addEventListener('click', () => openOwnItemModal(null));
-
-      // Cards
-      document.getElementById('openAddCardPurchaseBtn').addEventListener('click', openAddCardPurchaseModal);
-      document.querySelectorAll('#cardHolderFilters .holder-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          cardHolderFilter = btn.dataset.holder;
-          renderTarjetasTab();
-        });
-      });
-
-      // EBBE
-      document.getElementById('openAddEbbeModalBtn').addEventListener('click', () => openEbbeItemModal(null));
-
-      // Config actions
       document.getElementById('cfgAddCategoryForm').addEventListener('submit', e => {
         e.preventDefault();
         const inp = document.getElementById('cfgNewCategoryInput');
         const name = inp.value.trim();
         if (!name) return;
         if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
-        if (state.categories.some(c => c.toLowerCase() === name.toLowerCase())) {
+        if (state.categories.includes(name)) {
           showToast('Esa categoría ya existe');
           return;
         }
