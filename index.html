@@ -284,7 +284,7 @@
       </div>
 
       <!-- Own Expenses List -->
-      <div id="ownExpensesList" class="space-y-2.5"></div>
+      <div id="ownExpensesList" class="space-y-2"></div>
     </section>
 
     <!-- ==================== TAB 2: TARJETAS ==================== -->
@@ -1794,7 +1794,7 @@
         const status = item.status || (item.paid ? 'Pagado' : 'Pendiente');
         const isPaid = status === 'Pagado';
         return `
-          <div id="own-item-${item.id}" class="rounded-xl border px-3 py-2.5 space-y-1.5 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
+          <div id="own-item-${item.id}" class="rounded-xl border px-2.5 py-2 space-y-1 transition ${getCardColorClass(status, item.dueDate, item.overdueFromMonth)}">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2 min-w-0 flex-1">
                 <input type="checkbox" ${item.isCard ? `data-card-month-check="${item.cardId}"` : `data-own-check="${item.id}"`} ${isPaid ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0 cursor-pointer" />
@@ -1805,7 +1805,7 @@
                     ${item.autoDebit ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">Débito Auto</span>` : (item.isCard ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">Pago Manual</span>` : '')}
                     ${getDueUrgencyBadge(item.dueDate, isPaid, item.overdueFromMonth)}
                   </div>
-                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-cream-800/70 dark:text-slate-400">
+                  <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-cream-800/70 dark:text-slate-400">
                     ${item.account ? `<span class="font-mono text-cream-900 dark:text-slate-200">${item.account}</span>` : ''}
                     ${item.dueDate ? `<span><i class="fa-regular fa-calendar mr-0.5"></i> ${formatShortDate(item.dueDate)}</span>` : ''}
                     <span>${item.frequency || 'Mensual'}</span>
@@ -1830,7 +1830,7 @@
                   })() : ''}
                 </div>
               </div>
-              <div class="w-22 sm:w-24 shrink-0">
+              <div class="w-24 sm:w-28 shrink-0">
                 ${item.isCard
                   ? `<div class="py-1 px-2 rounded-lg bg-white/80 dark:bg-slate-950 border border-cream-200 dark:border-slate-800 text-xs font-extrabold text-right text-indigo-600 dark:text-indigo-400">${fmtMoney(item.amount)}</div>`
                   : `<div class="relative">
